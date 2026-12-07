@@ -31,6 +31,17 @@ describe('boot', () => {
     expect(() => loadConfig({ PAYMENT_MODE: 'live' } as NodeJS.ProcessEnv)).toThrow();
   });
 
+  it('live exige admin forte', () => {
+    expect(() =>
+      loadConfig({
+        PAYMENT_MODE: 'live',
+        KIWIFY_WEBHOOK_SECRET: 'k',
+        HOTMART_HOTTOK: 'h',
+        ADMIN_PASSWORD: 'curta',
+      } as NodeJS.ProcessEnv),
+    ).toThrow();
+  });
+
   it('demo aplica valores padrão', () => {
     const config = loadConfig({} as NodeJS.ProcessEnv);
     expect(config.paymentMode).toBe('demo');

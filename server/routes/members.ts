@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import type { AppConfig } from '../config';
+import { clearCookie, parseCookies, setCookie } from '../cookies';
 import { getRecordById, listAllRecords } from '../products';
 import {
   createSession,
@@ -26,37 +27,19 @@ interface MemberDeps {
 
 const SESSION_COOKIE = 'ap_session';
 
-function parseCookies(header: string | undefined): Record<string, string> {
-  if (!header) return {};
-  return Object.fromEntries(
-    header
-      .split(';')
-      .map((part) => {
-        const idx = part.indexOf('=');
-        if (idx < 0) return null;
-        return [part.slice(0, idx).trim(), decodeURIComponent(part.slice(idx + 1).trim())];
-      })
-      .filter((entry): entry is [string, string] => Boolean(entry && entry[0])),
-  );
-}
-
 function getSessionToken(req: Request): string | undefined {
   const cookies = parseCookies(req.header('cookie'));
   return cookies[SESSION_COOKIE];
 }
 
 function setSessionCookie(res: any, token: string) {
-  res.cookie(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 30 * 24 * 60 * 60 * 1000,
+  setCookie(res, SESSION_COOKIE, token, {
+    maxAgeMs: 30 * 24 * 60 * 60 * 1000,
   });
 }
 
 function clearSessionCookie(res: any) {
-  res.clearCookie(SESSION_COOKIE, { path: '/' });
+  clearCookie(res, SESSION_COOKIE);
 }
 
 function memberPayload(member: { id: string; email: string; name: string | null }) {

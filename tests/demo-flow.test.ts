@@ -64,6 +64,7 @@ describe('fluxo demo', () => {
         PAYMENT_MODE: 'live',
         KIWIFY_WEBHOOK_SECRET: 'k',
         HOTMART_HOTTOK: 'h',
+        ADMIN_PASSWORD: 'senha-de-admin-forte',
       } as NodeJS.ProcessEnv),
     });
     await request(live).post('/api/demo/orders/x/purchases/y/pay').expect(404);

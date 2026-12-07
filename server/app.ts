@@ -7,6 +7,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { AppConfig } from './config';
 import { createOrder, getOrderView } from './orders';
 import { registerDemoRoutes } from './demo';
+import { registerAdminRoutes } from './routes/admin';
 import { registerMemberRoutes } from './routes/members';
 import { registerProductRoutes } from './routes/products';
 import { registerWebhookRoutes } from './routes/webhooks';
@@ -49,6 +50,7 @@ export function createApp({ db, config }: AppDeps): Express {
   registerWebhookRoutes(app, { db, config });
   registerDemoRoutes(app, { db, config });
   registerProductRoutes(app, { db });
+  registerAdminRoutes(app, { db, config });
   registerMemberRoutes(app, { db, config });
 
   const dist = join(fileURLToPath(new URL('..', import.meta.url)), 'dist');
