@@ -22,24 +22,19 @@ export function CheckoutPage() {
   useEffect(() => {
     if (creating.current || state.items.length === 0) return;
     creating.current = true;
-    let active = true;
 
+    // Não cancelamos o resultado no cleanup: o StrictMode monta o efeito duas vezes
+    // e o pedido criado na primeira execução precisa continuar valendo.
     Promise.all([getHealth(), createOrder(state.items.map((item) => item.productId))])
       .then(([healthView, created]) => {
-        if (!active) return;
         setHealth(healthView);
         setOrder(created);
         saveLastOrder(created.id);
       })
       .catch((cause: unknown) => {
-        if (!active) return;
         creating.current = false;
         setError(cause instanceof Error ? cause.message : 'Não foi possível criar o pedido');
       });
-
-    return () => {
-      active = false;
-    };
   }, [state.items, attempt]);
 
   if (items.length === 0 && !order) {
@@ -190,7 +185,10 @@ export function CheckoutPage() {
           <p className="text-sm font-semibold uppercase tracking-wide text-muted">
             Etapa {step} de {order.purchases.length}
           </p>
-          <p className="mt-4 text-sm text-muted">{order.purchases.length} compras neste pedido</p>
+          <p className="mt-4 text-sm text-muted">
+            {order.purchases.length}{' '}
+            {order.purchases.length === 1 ? 'compra neste pedido' : 'compras neste pedido'}
+          </p>
           <div className="mt-4 flex items-baseline justify-between border-t border-line pt-4">
             <span className="font-semibold text-ink">Total</span>
             <span className="font-display text-2xl font-semibold text-ink">

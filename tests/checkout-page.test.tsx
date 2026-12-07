@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { StrictMode } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,11 +52,13 @@ beforeEach(() => {
 });
 function renderCheckout() {
   render(
-    <CartProvider>
-      <MemoryRouter initialEntries={['/checkout']}>
-        <AppRoutes />
-      </MemoryRouter>
-    </CartProvider>,
+    <StrictMode>
+      <CartProvider>
+        <MemoryRouter initialEntries={['/checkout']}>
+          <AppRoutes />
+        </MemoryRouter>
+      </CartProvider>
+    </StrictMode>,
   );
 }
 

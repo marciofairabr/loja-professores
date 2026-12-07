@@ -42,7 +42,7 @@ function matchPurchase(
   if (event.reference?.orderId && event.productId) {
     const candidates = db
       .prepare('SELECT * FROM purchases WHERE order_id = ? AND provider = ?')
-      .all(event.reference.orderId, event.provider) as PurchaseRow[];
+      .all(event.reference.orderId, event.provider) as unknown as PurchaseRow[];
     const matches = candidates.filter(
       (purchase) => purchase.status === 'pendente' && purchaseMatchesProduct(purchase, event.productId!),
     );
@@ -63,7 +63,7 @@ function matchPurchase(
          JOIN orders o ON o.id = p.order_id
          WHERE p.provider = ? AND p.status = 'pendente' AND o.buyer_email = ? AND p.created_at >= ?`,
       )
-      .all(event.provider, event.buyerEmail, cutoff) as PurchaseRow[];
+      .all(event.provider, event.buyerEmail, cutoff) as unknown as PurchaseRow[];
 
     const matches = rows.filter((purchase) =>
       [...platformIds].some((id) => purchaseMatchesProduct(purchase, id)),

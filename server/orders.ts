@@ -116,7 +116,7 @@ export function getOrderView(
 
   const rows = db
     .prepare('SELECT * FROM purchases WHERE order_id = ? ORDER BY created_at ASC, rowid ASC')
-    .all(id) as PurchaseRow[];
+    .all(id) as unknown as PurchaseRow[];
 
   const purchases: PurchaseView[] = rows.map((row) => {
     const item = getPurchaseItems(row);
