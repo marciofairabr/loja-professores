@@ -12,9 +12,15 @@ import { ThankYouPage } from './pages/ThankYouPage';
 export function AppRoutes() {
   return (
     <div className="flex min-h-screen flex-col">
+      <a
+        href="#conteudo"
+        className="sr-only rounded-full bg-ink px-5 py-3 text-sm font-semibold text-paper focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50"
+      >
+        Pular para o conteúdo
+      </a>
       <Header />
       <DemoBanner />
-      <div className="flex-1">
+      <div id="conteudo" className="flex-1">
         <Routes>
           <Route path="/" element={<CatalogPage />} />
           <Route path="/produto/:slug" element={<ProductPage />} />
