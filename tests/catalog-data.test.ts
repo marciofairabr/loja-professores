@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { PRODUCTS, parseProducts } from '../shared/catalog/schema';
 
 describe('catálogo', () => {
-  it('tem 8 produtos com ids e slugs únicos', () => {
-    expect(PRODUCTS).toHaveLength(8);
-    expect(new Set(PRODUCTS.map((p) => p.id)).size).toBe(8);
-    expect(new Set(PRODUCTS.map((p) => p.slug)).size).toBe(8);
+  it('tem 9 produtos com ids e slugs únicos', () => {
+    expect(PRODUCTS).toHaveLength(9);
+    expect(new Set(PRODUCTS.map((p) => p.id)).size).toBe(9);
+    expect(new Set(PRODUCTS.map((p) => p.slug)).size).toBe(9);
+  });
+
+  it('não tem texto com encoding quebrado', () => {
+    const text = PRODUCTS.flatMap((p) => [p.nome, p.descricao, p.bncc ?? '', ...p.inclui]).join(' ');
+    expect(text).not.toMatch(/Ã|Â|â€/);
   });
 
   it('cobre os dois provedores', () => {

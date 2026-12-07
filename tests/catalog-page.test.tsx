@@ -20,9 +20,9 @@ function renderAt(path: string) {
 }
 
 describe('catálogo', () => {
-  it('lista os 8 materiais', async () => {
+  it('lista os 9 materiais', async () => {
     renderAt('/');
-    expect(await screen.findAllByTestId('product-card')).toHaveLength(8);
+    expect(await screen.findAllByTestId('product-card')).toHaveLength(9);
   });
 
   it('filtra por matéria ao clicar', async () => {
