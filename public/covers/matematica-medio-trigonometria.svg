@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Capa: Trigonometria do zero, Ensino Médio">
+  <rect width="800" height="1000" fill="#faf7f2"/>
+  <rect x="64" y="72" width="96" height="10" fill="#b4532a"/>
+  <text x="64" y="146" font-family="Georgia, serif" font-size="24" fill="#6b6259" letter-spacing="3">MATERIAL DIGITAL</text>
+  <text x="64" y="410" font-family="Georgia, serif" font-size="76" font-weight="700" fill="#1c1917">Matemática</text>
+  <text x="64" y="486" font-family="Georgia, serif" font-size="42" fill="#b4532a">Ensino Médio</text>
+  <line x1="64" y1="552" x2="736" y2="552" stroke="#e7e0d6" stroke-width="2"/>
+  <text x="64" y="640" font-family="Georgia, serif" font-size="48" fill="#1c1917">Trigonometria do zero</text>
+  <text x="64" y="920" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#6b6259">Aula Pronta</text>
+</svg>

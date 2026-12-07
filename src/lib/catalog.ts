@@ -1,0 +1,63 @@
+import { PRODUCTS, type Product } from '../../shared/catalog/schema';
+import type { SchoolYear, Subject } from '../../shared/types';
+
+export { PRODUCTS };
+
+export const SUBJECT_LABELS: Record<Subject, string> = {
+  matematica: 'Matemática',
+  portugues: 'Português',
+  ciencias: 'Ciências',
+  historia: 'História',
+  geografia: 'Geografia',
+  ingles: 'Inglês',
+};
+
+export const YEAR_LABELS: Record<SchoolYear, string> = {
+  '6ano': '6º ano',
+  '7ano': '7º ano',
+  '8ano': '8º ano',
+  '9ano': '9º ano',
+  medio: 'Ensino Médio',
+};
+
+export const SUBJECTS = Object.keys(SUBJECT_LABELS) as Subject[];
+export const YEARS = Object.keys(YEAR_LABELS) as SchoolYear[];
+
+function normalize(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+}
+
+export function getProductBySlug(slug: string): Product | undefined {
+  return PRODUCTS.find((product) => product.slug === slug);
+}
+
+export function filterProducts(
+  list: Product[],
+  filters: { materia?: Subject; ano?: SchoolYear; q?: string },
+): Product[] {
+  const query = filters.q ? normalize(filters.q) : '';
+  return list.filter((product) => {
+    if (filters.materia && product.materia !== filters.materia) return false;
+    if (filters.ano && product.anoEscolar !== filters.ano) return false;
+    if (query) {
+      const haystack = normalize(`${product.nome} ${product.descricao} ${SUBJECT_LABELS[product.materia]}`);
+      if (!haystack.includes(query)) return false;
+    }
+    return true;
+  });
+}
+
+export type SortOption = 'relevancia' | 'preco-asc' | 'preco-desc';
+
+export function sortProducts(list: Product[], sort: SortOption): Product[] {
+  if (sort === 'relevancia') return list;
+  const copy = [...list];
+  copy.sort((a, b) =>
+    sort === 'preco-asc' ? a.precoCentavos - b.precoCentavos : b.precoCentavos - a.precoCentavos,
+  );
+  return copy;
+}
