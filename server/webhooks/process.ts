@@ -1,0 +1,117 @@
+import { randomUUID } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import { PRODUCTS } from '../../shared/catalog/schema';
+import { refreshOrderStatus, findPurchase, getPurchaseItems, type PurchaseRow } from '../orders';
+import { withTransaction } from '../db';
+import type { NormalizedEvent } from './normalized';
+
+export interface ProcessResult {
+  matched: boolean;
+  purchaseId?: string;
+}
+
+function canTransition(current: PurchaseRow['status'], next: NormalizedEvent['status']): boolean {
+  if (current === next) return false;
+  if (current === 'pendente') return true;
+  if (current === 'pago') return next === 'reembolsado' || next === 'recusado';
+  return false;
+}
+
+function purchaseMatchesProduct(purchase: PurchaseRow, platformProductId: string): boolean {
+  const item = getPurchaseItems(purchase);
+  return (
+    item.plataformaProdutoId === platformProductId || item.productId === platformProductId
+  );
+}
+
+function matchPurchase(
+  db: DatabaseSync,
+  event: NormalizedEvent,
+  now: Date,
+): PurchaseRow | null {
+  if (event.reference?.purchaseId) {
+    const byReference = findPurchase(db, event.reference.purchaseId);
+    if (byReference && byReference.provider === event.provider) return byReference;
+  }
+
+  const byExternal = db
+    .prepare('SELECT * FROM purchases WHERE provider = ? AND external_id = ?')
+    .get(event.provider, event.externalId) as PurchaseRow | undefined;
+  if (byExternal) return byExternal;
+
+  if (event.reference?.orderId && event.productId) {
+    const candidates = db
+      .prepare('SELECT * FROM purchases WHERE order_id = ? AND provider = ?')
+      .all(event.reference.orderId, event.provider) as PurchaseRow[];
+    const matches = candidates.filter(
+      (purchase) => purchase.status === 'pendente' && purchaseMatchesProduct(purchase, event.productId!),
+    );
+    if (matches.length === 1) return matches[0];
+  }
+
+  if (event.buyerEmail && event.productId) {
+    const platformIds = new Set<string>([event.productId]);
+    const catalogProduct = PRODUCTS.find(
+      (product) => product.plataformaProdutoId === event.productId,
+    );
+    if (catalogProduct) platformIds.add(catalogProduct.id);
+
+    const cutoff = new Date(now.getTime() - 72 * 60 * 60 * 1000).toISOString();
+    const rows = db
+      .prepare(
+        `SELECT p.* FROM purchases p
+         JOIN orders o ON o.id = p.order_id
+         WHERE p.provider = ? AND p.status = 'pendente' AND o.buyer_email = ? AND p.created_at >= ?`,
+      )
+      .all(event.provider, event.buyerEmail, cutoff) as PurchaseRow[];
+
+    const matches = rows.filter((purchase) =>
+      [...platformIds].some((id) => purchaseMatchesProduct(purchase, id)),
+    );
+    if (matches.length === 1) return matches[0];
+  }
+
+  return null;
+}
+
+export function processEvent(
+  db: DatabaseSync,
+  event: NormalizedEvent,
+  now: Date = new Date(),
+): ProcessResult {
+  const purchase = matchPurchase(db, event, now);
+
+  if (!purchase) {
+    db.prepare(
+      `INSERT OR IGNORE INTO unmatched_events
+        (id, provider, external_id, payload_json, reason, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    ).run(
+      randomUUID(),
+      event.provider,
+      event.externalId,
+      JSON.stringify(event),
+      'sem compra correspondente',
+      now.toISOString(),
+    );
+    return { matched: false };
+  }
+
+  if (canTransition(purchase.status, event.status)) {
+    withTransaction(db, () => {
+      db.prepare(
+        'UPDATE purchases SET status = ?, external_id = COALESCE(external_id, ?), updated_at = ? WHERE id = ?',
+      ).run(event.status, event.externalId, now.toISOString(), purchase.id);
+
+      if (event.buyerEmail) {
+        db.prepare(
+          'UPDATE orders SET buyer_email = ?, buyer_name = COALESCE(?, buyer_name), updated_at = ? WHERE id = ?',
+        ).run(event.buyerEmail, event.buyerName ?? null, now.toISOString(), purchase.order_id);
+      }
+
+      refreshOrderStatus(db, purchase.order_id, now);
+    });
+  }
+
+  return { matched: true, purchaseId: purchase.id };
+}
