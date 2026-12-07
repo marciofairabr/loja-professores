@@ -113,6 +113,7 @@ export const productPublishedSchema = productDraftSchema.superRefine((product, c
 export type ProductDraft = z.infer<typeof productDraftSchema>;
 export type ProductRecord = z.infer<typeof productRecordSchema>;
 export type Product = z.infer<typeof productSchema>;
+export type ProductStatus = z.infer<typeof productStatusSchema>;
 
 export function deriveResumo(descricao: string): string {
   const clean = descricao.trim().replace(/\s+/g, ' ');

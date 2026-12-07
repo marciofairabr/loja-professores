@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+﻿import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -50,6 +50,81 @@ export function migrate(db: DatabaseSync): void {
       reason TEXT NOT NULL,
       created_at TEXT NOT NULL,
       UNIQUE (provider, external_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS members (
+      id TEXT PRIMARY KEY,
+      email TEXT NOT NULL UNIQUE,
+      name TEXT,
+      password_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS member_sessions (
+      token TEXT PRIMARY KEY,
+      member_id TEXT NOT NULL REFERENCES members(id),
+      created_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS member_sessions_member ON member_sessions(member_id);
+
+    CREATE TABLE IF NOT EXISTS entitlements (
+      id TEXT PRIMARY KEY,
+      member_id TEXT NOT NULL REFERENCES members(id),
+      product_id TEXT NOT NULL,
+      order_id TEXT NOT NULL REFERENCES orders(id),
+      purchase_id TEXT NOT NULL REFERENCES purchases(id),
+      granted_at TEXT NOT NULL,
+      UNIQUE (member_id, product_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS entitlements_member ON entitlements(member_id);
+
+    CREATE TABLE IF NOT EXISTS products (
+      id TEXT PRIMARY KEY,
+      slug TEXT NOT NULL UNIQUE,
+      nome TEXT NOT NULL,
+      materia TEXT NOT NULL,
+      ano_escolar TEXT NOT NULL,
+      descricao TEXT NOT NULL DEFAULT '',
+      resumo TEXT NOT NULL DEFAULT '',
+      inclui_json TEXT NOT NULL DEFAULT '[]',
+      bncc TEXT,
+      preco_centavos INTEGER NOT NULL DEFAULT 0,
+      preco_de_centavos INTEGER,
+      provedor TEXT,
+      plataforma_produto_id TEXT NOT NULL DEFAULT '',
+      checkout_url TEXT NOT NULL DEFAULT '',
+      imagem TEXT NOT NULL DEFAULT '',
+      nota REAL NOT NULL DEFAULT 0,
+      avaliacoes INTEGER NOT NULL DEFAULT 0,
+      selo TEXT,
+      tipo TEXT NOT NULL DEFAULT 'material',
+      formato_conteudo TEXT,
+      paginas_preview INTEGER NOT NULL DEFAULT 3,
+      previa_arquivo_completo INTEGER NOT NULL DEFAULT 0,
+      imagens_preview_json TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'rascunho',
+      arquivo_conteudo TEXT,
+      amostra_conteudo TEXT,
+      criado_em TEXT NOT NULL,
+      atualizado_em TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS products_status ON products(status);
+    CREATE INDEX IF NOT EXISTS products_platform ON products(plataforma_produto_id);
+
+    CREATE TABLE IF NOT EXISTS admin_sessions (
+      token_hash TEXT PRIMARY KEY,
+      criado_em TEXT NOT NULL,
+      expira_em TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS meta (
+      chave TEXT PRIMARY KEY,
+      valor TEXT NOT NULL
     );
   `);
 }
