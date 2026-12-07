@@ -13,6 +13,7 @@ export type CartAction =
   | { type: 'add'; productId: string }
   | { type: 'remove'; productId: string }
   | { type: 'clear' }
+  | { type: 'prune'; knownIds: ReadonlySet<string> }
   | { type: 'hydrate'; state: CartState };
 
 export const CART_STORAGE_KEY = 'loja:carrinho';
@@ -29,6 +30,10 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
       return { ...state, items: state.items.filter((item) => item.productId !== action.productId) };
     case 'clear':
       return initialCart;
+    case 'prune': {
+      const items = state.items.filter((item) => action.knownIds.has(item.productId));
+      return items.length === state.items.length ? state : { ...state, items };
+    }
     case 'hydrate':
       return action.state;
     default:
@@ -38,7 +43,7 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
 
 export function loadCart(
   storage: Pick<Storage, 'getItem'>,
-  knownIds: ReadonlySet<string>,
+  knownIds?: ReadonlySet<string>,
 ): CartState {
   try {
     const raw = storage.getItem(CART_STORAGE_KEY);
@@ -59,7 +64,7 @@ export function loadCart(
           item !== null &&
           typeof (item as { productId?: unknown }).productId === 'string',
       )
-      .filter((item) => knownIds.has(item.productId));
+      .filter((item) => (knownIds ? knownIds.has(item.productId) : true));
     const unique = Array.from(new Map(items.map((item) => [item.productId, item])).values());
     return { version: CART_VERSION, items: unique };
   } catch {

@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppRoutes } from '../src/App';
-import { CartProvider } from '../src/context/CartContext';
+import { renderApp } from './helpers/render-app';
 
 vi.stubGlobal(
   'fetch',
@@ -20,13 +18,7 @@ beforeEach(() => {
   );
 });
 function renderCart() {
-  render(
-    <CartProvider>
-      <MemoryRouter initialEntries={['/carrinho']}>
-        <AppRoutes />
-      </MemoryRouter>
-    </CartProvider>,
-  );
+  renderApp({ path: '/carrinho' });
 }
 
 describe('carrinho', () => {

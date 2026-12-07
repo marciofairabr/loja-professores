@@ -1,10 +1,7 @@
 // @vitest-environment jsdom
-import { StrictMode } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppRoutes } from '../src/App';
-import { CartProvider } from '../src/context/CartContext';
+import { renderApp } from './helpers/render-app';
 
 const order = {
   id: 'o1',
@@ -51,15 +48,7 @@ beforeEach(() => {
   );
 });
 function renderCheckout() {
-  render(
-    <StrictMode>
-      <CartProvider>
-        <MemoryRouter initialEntries={['/checkout']}>
-          <AppRoutes />
-        </MemoryRouter>
-      </CartProvider>
-    </StrictMode>,
-  );
+  renderApp({ path: '/checkout', strict: true });
 }
 
 describe('checkout', () => {

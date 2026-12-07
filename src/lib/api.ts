@@ -1,8 +1,10 @@
+﻿import type { Product } from '../../shared/catalog/schema';
 import type { HealthView, OrderView } from '../../shared/types';
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     headers: { 'content-type': 'application/json' },
+    credentials: 'include',
     ...init,
   });
 
@@ -11,7 +13,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     | null;
 
   if (!response.ok) {
-    throw new Error(data?.error ?? 'Não foi possível concluir a operação');
+    throw new Error(data?.error ?? 'Nǜo foi poss��vel concluir a opera��ǜo');
   }
 
   return data as T;
@@ -28,6 +30,10 @@ export function getOrder(id: string): Promise<OrderView> {
   return request<OrderView>(`/api/orders/${id}`);
 }
 
+export function getCatalog(): Promise<Product[]> {
+  return request<Product[]>('/api/products');
+}
+
 export function demoPay(orderId: string, purchaseId: string): Promise<OrderView> {
   return request<OrderView>(`/api/demo/orders/${orderId}/purchases/${purchaseId}/pay`, {
     method: 'POST',
@@ -36,4 +42,47 @@ export function demoPay(orderId: string, purchaseId: string): Promise<OrderView>
 
 export function getHealth(): Promise<HealthView> {
   return request<HealthView>('/api/health');
+}
+
+export interface Member {
+  id: string;
+  email: string;
+  name: string | null;
+}
+
+export interface LibraryProduct {
+  id: string;
+  slug: string;
+  nome: string;
+  descricao: string;
+  imagem: string;
+  materia: string;
+  anoEscolar: string;
+  tipo: string;
+  formatoConteudo: string;
+  temArquivo: boolean;
+}
+
+export function memberMe(): Promise<{ member: Member }> {
+  return request('/api/members/me');
+}
+
+export function memberLogin(email: string, password: string): Promise<{ member: Member }> {
+  return request('/api/members/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+}
+
+export function memberSetPassword(input: { email: string; orderId: string; password: string }): Promise<{ member: Member }> {
+  return request('/api/members/set-password', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function memberLogout(): Promise<void> {
+  return request('/api/members/logout', { method: 'POST' });
+}
+
+export function memberLibrary(): Promise<{ member: Member; products: LibraryProduct[] }> {
+  return request('/api/members/library');
+}
+
+export function memberContent(productId: string): Promise<{ productId: string; nome: string; formato: string; downloadUrl: string }> {
+  return request(`/api/members/content/${productId}`);
 }

@@ -1,7 +1,5 @@
-import { PRODUCTS, type Product } from '../../shared/catalog/schema';
+import type { Product } from '../../shared/catalog/schema';
 import type { SchoolYear, Subject } from '../../shared/types';
-
-export { PRODUCTS };
 
 export const SUBJECT_LABELS: Record<Subject, string> = {
   matematica: 'Matemática',
@@ -31,8 +29,8 @@ function normalize(value: string): string {
     .trim();
 }
 
-export function getProductBySlug(slug: string): Product | undefined {
-  return PRODUCTS.find((product) => product.slug === slug);
+export function getProductBySlug(products: Product[], slug: string): Product | undefined {
+  return products.find((product) => product.slug === slug);
 }
 
 export function filterProducts(

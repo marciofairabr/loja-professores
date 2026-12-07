@@ -2,15 +2,25 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ProductCover } from '../components/ProductCover';
 import { useCart } from '../context/CartContext';
+import { useCatalog } from '../context/CatalogContext';
 import { getProductBySlug, SUBJECT_LABELS, YEAR_LABELS } from '../lib/catalog';
 import { formatBRL } from '../lib/money';
 import { NotFoundPage } from './NotFoundPage';
 
 export function ProductPage() {
   const { slug } = useParams();
-  const product = slug ? getProductBySlug(slug) : undefined;
+  const { products, status } = useCatalog();
+  const product = slug ? getProductBySlug(products, slug) : undefined;
   const { add, state } = useCart();
   const [justAdded, setJustAdded] = useState(false);
+
+  if (status === 'carregando') {
+    return (
+      <main className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <p className="text-muted">Carregando material…</p>
+      </main>
+    );
+  }
 
   if (!product) return <NotFoundPage />;
 

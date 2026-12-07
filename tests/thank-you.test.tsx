@@ -1,10 +1,7 @@
 // @vitest-environment jsdom
-import { StrictMode } from 'react';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppRoutes } from '../src/App';
-import { CartProvider } from '../src/context/CartContext';
+import { renderApp } from './helpers/render-app';
 
 const partial = {
   id: 'o1',
@@ -43,15 +40,7 @@ beforeEach(() => {
   localStorage.clear();
 });
 function renderAt(path: string) {
-  render(
-    <StrictMode>
-      <CartProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <AppRoutes />
-        </MemoryRouter>
-      </CartProvider>
-    </StrictMode>,
-  );
+  renderApp({ path, strict: true });
 }
 
 describe('obrigado', () => {

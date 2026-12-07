@@ -1,6 +1,6 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useReducer } from 'react';
 import type { ReactNode } from 'react';
-import { PRODUCTS, type Product } from '../../shared/catalog/schema';
+import type { Product } from '../../shared/catalog/schema';
 import {
   cartReducer,
   cartSubtotalCents,
@@ -9,6 +9,7 @@ import {
   saveCart,
   type CartState,
 } from '../lib/cart';
+import { useCatalog } from './CatalogContext';
 
 interface CartContextValue {
   state: CartState;
@@ -20,19 +21,24 @@ interface CartContextValue {
   clear: () => void;
 }
 
-const KNOWN_IDS = new Set(PRODUCTS.map((product) => product.id));
-const BY_ID = new Map(PRODUCTS.map((product) => [product.id, product]));
-
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { products, status } = useCatalog();
+  const byId = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
+
   const [state, dispatch] = useReducer(cartReducer, initialCart, (base) => {
     try {
-      return loadCart(window.localStorage, KNOWN_IDS);
+      return loadCart(window.localStorage);
     } catch {
       return base;
     }
   });
+
+  useEffect(() => {
+    if (status !== 'pronto') return;
+    dispatch({ type: 'prune', knownIds: new Set(byId.keys()) });
+  }, [status, byId]);
 
   useEffect(() => {
     try {
@@ -48,18 +54,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<CartContextValue>(() => {
     const items = state.items
-      .map((item) => BY_ID.get(item.productId))
+      .map((item) => byId.get(item.productId))
       .filter((product): product is Product => Boolean(product));
     return {
       state,
       items,
       count: items.length,
-      subtotalCents: cartSubtotalCents(state, PRODUCTS),
+      subtotalCents: cartSubtotalCents(state, products),
       add,
       remove,
       clear,
     };
-  }, [state, add, remove, clear]);
+  }, [state, byId, products, add, remove, clear]);
 
   return createElement(CartContext.Provider, { value }, children);
 }

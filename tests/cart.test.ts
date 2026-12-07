@@ -26,6 +26,13 @@ describe('cartReducer', () => {
     expect(cartReducer(s, { type: 'clear' }).items).toEqual([]);
   });
 
+  it('prune remove ids desconhecidos', () => {
+    const s = { version: 1 as const, items: [{ productId: 'a' }, { productId: 'b' }] };
+    expect(cartReducer(s, { type: 'prune', knownIds: new Set(['a']) }).items).toEqual([
+      { productId: 'a' },
+    ]);
+  });
+
   it('soma subtotal', () => {
     const s = cartReducer(initialCart, { type: 'add', productId: 'matematica-8ano-funcoes' });
     expect(cartSubtotalCents(s, SEED_PRODUCTS)).toBe(3990);
