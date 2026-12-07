@@ -3,6 +3,7 @@ import request from 'supertest';
 import { createApp } from '../server/app';
 import { loadConfig } from '../server/config';
 import { createDatabase, migrate } from '../server/db';
+import { seedCatalog } from '../server/products';
 
 let app: ReturnType<typeof createApp>;
 let db: ReturnType<typeof createDatabase>;
@@ -10,6 +11,7 @@ let db: ReturnType<typeof createDatabase>;
 beforeEach(() => {
   db = createDatabase(':memory:');
   migrate(db);
+  seedCatalog(db);
   app = createApp({
     db,
     config: loadConfig({ PAYMENT_MODE: 'demo', DEMO_SECRET: 'd' } as NodeJS.ProcessEnv),

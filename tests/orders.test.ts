@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createDatabase, migrate } from '../server/db';
 import { createOrder, deriveOrderStatus, getOrderView } from '../server/orders';
+import { seedCatalog } from '../server/products';
 
 let db: ReturnType<typeof createDatabase>;
 
 beforeEach(() => {
   db = createDatabase(':memory:');
   migrate(db);
+  seedCatalog(db);
 });
 
 describe('createOrder', () => {

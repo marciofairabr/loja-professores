@@ -5,6 +5,7 @@ import { createApp } from '../server/app';
 import { loadConfig } from '../server/config';
 import { createDatabase, migrate } from '../server/db';
 import { createOrder, setPurchaseStatus } from '../server/orders';
+import { seedCatalog } from '../server/products';
 
 let db: ReturnType<typeof createDatabase>;
 let app: ReturnType<typeof createApp>;
@@ -13,6 +14,7 @@ const secret = 'segredo-kiwify';
 beforeEach(() => {
   db = createDatabase(':memory:');
   migrate(db);
+  seedCatalog(db);
   app = createApp({
     db,
     config: loadConfig({

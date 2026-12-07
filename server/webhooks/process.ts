@@ -1,8 +1,9 @@
-import { randomUUID } from 'node:crypto';
+﻿import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { PRODUCTS } from '../../shared/catalog/schema';
 import { refreshOrderStatus, findPurchase, getPurchaseItems, type PurchaseRow } from '../orders';
 import { withTransaction } from '../db';
+import { grantEntitlement, upsertMemberFromPurchase } from '../members';
+import { findRecordByPlatformProductId } from '../products';
 import type { NormalizedEvent } from './normalized';
 
 export interface ProcessResult {
@@ -51,9 +52,7 @@ function matchPurchase(
 
   if (event.buyerEmail && event.productId) {
     const platformIds = new Set<string>([event.productId]);
-    const catalogProduct = PRODUCTS.find(
-      (product) => product.plataformaProdutoId === event.productId,
-    );
+    const catalogProduct = findRecordByPlatformProductId(db, event.productId);
     if (catalogProduct) platformIds.add(catalogProduct.id);
 
     const cutoff = new Date(now.getTime() - 72 * 60 * 60 * 1000).toISOString();
@@ -72,6 +71,21 @@ function matchPurchase(
   }
 
   return null;
+}
+
+function grantAccessForPaidPurchase(db: DatabaseSync, purchase: PurchaseRow, event: NormalizedEvent, now: Date): void {
+  if (event.status !== 'pago') return;
+  const buyerEmail = event.buyerEmail?.trim();
+  if (!buyerEmail) return;
+  const item = getPurchaseItems(purchase);
+  const member = upsertMemberFromPurchase(db, { email: buyerEmail, name: event.buyerName ?? null, now });
+  grantEntitlement(db, {
+    memberId: member.id,
+    productId: item.productId,
+    orderId: purchase.order_id,
+    purchaseId: purchase.id,
+    now,
+  });
 }
 
 export function processEvent(
@@ -109,7 +123,15 @@ export function processEvent(
         ).run(event.buyerEmail, event.buyerName ?? null, now.toISOString(), purchase.order_id);
       }
 
+      const updated = findPurchase(db, purchase.id)!;
+      grantAccessForPaidPurchase(db, updated, event, now);
       refreshOrderStatus(db, purchase.order_id, now);
+    });
+  } else if (purchase.status === 'pago' && event.status === 'pago') {
+    // Idempotent replay: make sure entitlement exists if email is known.
+    withTransaction(db, () => {
+      const current = findPurchase(db, purchase.id)!;
+      grantAccessForPaidPurchase(db, current, event, now);
     });
   }
 

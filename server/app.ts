@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+﻿import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
@@ -7,6 +7,8 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { AppConfig } from './config';
 import { createOrder, getOrderView } from './orders';
 import { registerDemoRoutes } from './demo';
+import { registerMemberRoutes } from './routes/members';
+import { registerProductRoutes } from './routes/products';
 import { registerWebhookRoutes } from './routes/webhooks';
 
 export interface AppDeps {
@@ -17,7 +19,7 @@ export interface AppDeps {
 export function createApp({ db, config }: AppDeps): Express {
   const app = express();
 
-  app.use(cors({ origin: config.corsOrigin }));
+  app.use(cors({ origin: config.corsOrigin, credentials: true }));
   app.use('/api/webhooks', express.raw({ type: '*/*' }));
   app.use(express.json());
 
@@ -28,24 +30,26 @@ export function createApp({ db, config }: AppDeps): Express {
   app.post('/api/orders', (req, res) => {
     const productIds = req.body?.productIds;
     if (!Array.isArray(productIds)) {
-      return res.status(400).json({ error: 'productIds é obrigatório' });
+      return res.status(400).json({ error: 'productIds Ǹ obrigat��rio' });
     }
     try {
       const order = createOrder(db, { productIds });
       return res.status(201).json(order);
     } catch {
-      return res.status(400).json({ error: 'pedido inválido' });
+      return res.status(400).json({ error: 'pedido invǭlido' });
     }
   });
 
   app.get('/api/orders/:id', (req, res) => {
     const order = getOrderView(db, req.params.id);
-    if (!order) return res.status(404).json({ error: 'pedido não encontrado' });
+    if (!order) return res.status(404).json({ error: 'pedido nǜo encontrado' });
     return res.json(order);
   });
 
   registerWebhookRoutes(app, { db, config });
   registerDemoRoutes(app, { db, config });
+  registerProductRoutes(app, { db });
+  registerMemberRoutes(app, { db, config });
 
   const dist = join(fileURLToPath(new URL('..', import.meta.url)), 'dist');
   if (process.env.NODE_ENV === 'production' && existsSync(dist)) {

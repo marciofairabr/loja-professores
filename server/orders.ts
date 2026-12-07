@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
-import { PRODUCTS } from '../shared/catalog/schema';
+import type { ProductRecord } from '../shared/catalog/schema';
 import type {
   OrderStatus,
   OrderView,
@@ -10,6 +10,7 @@ import type {
   PurchaseView,
 } from '../shared/types';
 import { withTransaction } from './db';
+import { getRecordById } from './products';
 
 export interface OrderRow {
   id: string;
@@ -65,11 +66,14 @@ export function createOrder(
   const now = input.now ?? new Date();
   const createdAt = now.toISOString();
 
-  const products = productIds.map((id) => PRODUCTS.find((product) => product.id === id));
-  if (products.some((product) => !product)) {
-    throw new Error('produto inexistente no catálogo');
+  const resolved: (ProductRecord & { provedor: Provider })[] = [];
+  for (const id of productIds) {
+    const record = getRecordById(db, id);
+    if (!record || record.status !== 'publicado' || !record.provedor) {
+      throw new Error('produto indisponível no catálogo');
+    }
+    resolved.push({ ...record, provedor: record.provedor });
   }
-  const resolved = products as NonNullable<(typeof products)[number]>[];
   const totalCents = resolved.reduce((total, product) => total + product.precoCentavos, 0);
   const orderId = randomUUID();
 
