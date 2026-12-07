@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { PRODUCTS } from '../shared/catalog/schema';
+import { SEED_PRODUCTS } from '../shared/catalog/schema';
 import { cartReducer, cartSubtotalCents, initialCart, loadCart, saveCart } from '../src/lib/cart';
 
-const ids = new Set(PRODUCTS.map((p) => p.id));
+const ids = new Set(SEED_PRODUCTS.map((p) => p.id));
 
 function memoryStorage() {
   const data = new Map<string, string>();
@@ -28,7 +28,7 @@ describe('cartReducer', () => {
 
   it('soma subtotal', () => {
     const s = cartReducer(initialCart, { type: 'add', productId: 'matematica-8ano-funcoes' });
-    expect(cartSubtotalCents(s, PRODUCTS)).toBe(3990);
+    expect(cartSubtotalCents(s, SEED_PRODUCTS)).toBe(3990);
   });
 });
 

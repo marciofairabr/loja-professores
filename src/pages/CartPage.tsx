@@ -51,7 +51,7 @@ export function CartPage() {
               </Link>
               <div className="flex min-w-0 flex-1 flex-col">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-terracotta">
-                  {PROVIDER_LABEL[product.provedor]}
+                  {product.provedor ? PROVIDER_LABEL[product.provedor] : 'Material digital'}
                 </p>
                 <h2 className="mt-1 font-display text-lg font-semibold leading-snug text-ink">
                   <Link to={`/produto/${product.slug}`} className="hover:text-terracotta">

@@ -10,6 +10,14 @@ export type Subject =
 
 export type SchoolYear = '6ano' | '7ano' | '8ano' | '9ano' | 'medio';
 
+export type ProductStatus = 'rascunho' | 'publicado' | 'arquivado';
+
+export interface ProductPreviewView {
+  resumo: string;
+  imagens: string[];
+  pdf: { url: string; paginas: number } | null;
+}
+
 export type PurchaseStatus = 'pendente' | 'pago' | 'recusado' | 'reembolsado';
 
 export type OrderStatus =

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PRODUCTS } from '../shared/catalog/schema';
+import { SEED_PRODUCTS } from '../shared/catalog/schema';
 import { appendRefs, buildCheckoutSteps, groupByProvider } from '../src/lib/checkout';
 
 const cart = {
@@ -13,7 +13,7 @@ const cart = {
 
 describe('buildCheckoutSteps', () => {
   it('agrupa por provedor preservando a ordem', () => {
-    expect(buildCheckoutSteps(cart, PRODUCTS).map((s) => s.productId)).toEqual([
+    expect(buildCheckoutSteps(cart, SEED_PRODUCTS).map((s) => s.productId)).toEqual([
       'matematica-8ano-funcoes',
       'ciencias-7ano-ecossistemas',
       'portugues-9ano-redacao',
@@ -21,11 +21,11 @@ describe('buildCheckoutSteps', () => {
   });
 
   it('usa preço do catálogo', () => {
-    expect(buildCheckoutSteps(cart, PRODUCTS)[0].amountCents).toBe(3990);
+    expect(buildCheckoutSteps(cart, SEED_PRODUCTS)[0].amountCents).toBe(3990);
   });
 
   it('soma subtotais por provedor', () => {
-    expect(groupByProvider(buildCheckoutSteps(cart, PRODUCTS))).toEqual([
+    expect(groupByProvider(buildCheckoutSteps(cart, SEED_PRODUCTS))).toEqual([
       { provider: 'kiwify', count: 2, subtotalCents: 7480 },
       { provider: 'hotmart', count: 1, subtotalCents: 2990 },
     ]);
