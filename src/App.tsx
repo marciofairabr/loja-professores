@@ -1,15 +1,24 @@
-import { Route, Routes } from 'react-router-dom';
+﻿import { Route, Routes, useLocation } from 'react-router-dom';
 import { DemoBanner } from './components/DemoBanner';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { CartPage } from './pages/CartPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { CheckoutPage } from './pages/CheckoutPage';
+import { MembersPage } from './pages/MembersPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { ProductPage } from './pages/ProductPage';
+import { TermsPage } from './pages/TermsPage';
 import { ThankYouPage } from './pages/ThankYouPage';
+import { AdminLayout } from './pages/admin/AdminLayout';
+import { AdminLoginPage } from './pages/admin/AdminLoginPage';
+import { AdminProductsPage } from './pages/admin/AdminProductsPage';
 
 export function AppRoutes() {
+  const location = useLocation();
+  const isAdmin = location.pathname.startsWith('/admin');
+
   return (
     <div className="flex min-h-screen flex-col">
       <a
@@ -18,8 +27,8 @@ export function AppRoutes() {
       >
         Pular para o conteúdo
       </a>
-      <Header />
-      <DemoBanner />
+      {isAdmin ? null : <Header />}
+      {isAdmin ? null : <DemoBanner />}
       <div id="conteudo" className="flex-1">
         <Routes>
           <Route path="/" element={<CatalogPage />} />
@@ -27,10 +36,17 @@ export function AppRoutes() {
           <Route path="/carrinho" element={<CartPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/obrigado/:orderId?" element={<ThankYouPage />} />
+          <Route path="/membros" element={<MembersPage />} />
+          <Route path="/privacidade" element={<PrivacyPage />} />
+          <Route path="/termos-de-uso" element={<TermsPage />} />
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminProductsPage />} />
+          </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>
-      <Footer />
+      {isAdmin ? null : <Footer />}
     </div>
   );
 }
