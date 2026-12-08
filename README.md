@@ -34,7 +34,7 @@ npm run dev
 ```
 
 Isso sobe a interface Vite em <http://localhost:5173> e a API Express em
-<http://localhost:3001>. O Vite faz proxy de `/api` para a API.
+<http://localhost:3001>. O Vite faz proxy de `/api` e `/uploads` para a API.
 
 Outros comandos:
 
@@ -56,11 +56,70 @@ O padrão é `PAYMENT_MODE=demo`. Nesse modo:
 
 O teste de fumaça cobre assinatura inválida, duplicata idempotente e a transição parcial → pago.
 
+## Área administrativa
+
+O painel fica em <http://localhost:5173/admin> e usa login próprio, separado da área de membros.
+Em modo demo, a senha é `demo-admin`. Em produção, defina `ADMIN_PASSWORD` com 12 caracteres ou
+mais; o servidor recusa subir em modo live sem essa senha.
+
+O que o painel permite:
+
+- criar e editar materiais, com rascunho mínimo (nome, matéria e ano);
+- enviar capa, imagens da galeria, PDF completo e PDF de amostra;
+- montar a prévia do ebook (resumo, galeria e primeiras páginas do PDF);
+- publicar, despublicar, arquivar e excluir materiais;
+- acompanhar preço, plataforma de pagamento, ID do produto e URL de checkout.
+
+O cookie de administrador é `ap_admin` (httpOnly) e as mutações exigem o header
+`x-admin-request: 1` e uma `Origin` válida. A sessão dura `ADMIN_SESSION_HOURS` horas.
+
+## Catálogo e sementes
+
+O catálogo vive no SQLite (`DATABASE_PATH`). Na primeira execução, o servidor semeia os 9 materiais
+de `shared/catalog/products.json`; depois disso, o JSON é apenas semente e não sobrescreve edições
+feitas no painel. Para recomeçar do zero, apague o banco.
+
+O cliente carrega o catálogo uma vez por contexto (`CatalogContext`); o carrinho ignora itens que
+saíram do catálogo. Materiais digitais sempre entram com quantidade 1 e o pedido aceita no máximo
+20 itens.
+
+## Uploads
+
+Os arquivos ficam em `UPLOAD_DIR` (padrão `./server/data/uploads`), organizados em
+`capas/`, `galeria/`, `pdfs/` e `amostras/`. Limites: imagens até `MAX_IMAGE_MB` (5 MB) e PDFs até
+`MAX_PDF_MB` (60 MB). O tipo é validado pelos magic bytes, não pela extensão; SVG é recusado.
+
+Capas e imagens da galeria são servidas publicamente em `/uploads/capas` e `/uploads/galeria`.
+PDFs completos e amostras ficam fora do diretório público: o download passa por
+`/api/members/download/:id` (com entitlement) ou pela prévia assinada.
+
+## Prévia do ebook
+
+A prévia combina resumo, galeria de imagens e as primeiras páginas de um PDF. O recomendado é
+enviar um PDF de amostra separado (`amostras/`), com apenas as páginas que podem ser públicas.
+
+Se marcar “Usar o PDF completo na prévia”, o arquivo inteiro ficará acessível a quem abrir a prévia.
+Use somente quando o material puder ser público. O link do PDF é assinado e expira em 5 minutos.
+
+## Publicação
+
+Rascunhos exigem apenas nome, matéria e ano. Para publicar, o material também precisa de:
+
+- descrição com pelo menos 40 caracteres e resumo com pelo menos 40 caracteres;
+- pelo menos 3 itens inclusos;
+- capa enviada;
+- preço maior que zero (e preço “de” maior que o atual, se houver);
+- plataforma de pagamento, ID do produto e URL de checkout `https`.
+
+Editar um material publicado preserva o status. Para tirá-lo da loja, use **Despublicar**; para
+guardar sem apagar, use **Arquivar**. **Excluir** só aparece para arquivados e é recusado se o
+material já tiver sido vendido.
+
 ## Configurando a Kiwify
 
-1. Em `shared/catalog/products.json`, ajuste `checkoutUrl` e `plataformaProdutoId` de cada material
-   vendido na Kiwify. O preço do catálogo (`precoCentavos`) **precisa espelhar** a oferta da
-   plataforma — divergência é erro de configuração.
+1. No painel administrativo da loja (`/admin`), ajuste `checkoutUrl` e `plataformaProdutoId` de
+   cada material vendido na Kiwify. O preço do catálogo (`precoCentavos`) **precisa espelhar** a
+   oferta da plataforma — divergência é erro de configuração.
 2. Copie o token de webhook da Kiwify para `KIWIFY_WEBHOOK_SECRET` no `.env`.
 3. Cadastre a URL de webhook na Kiwify:
 
@@ -77,7 +136,8 @@ tenta casar pelo id externo e, por último, por produto + e-mail do comprador na
 
 ## Configurando a Hotmart
 
-1. Ajuste `checkoutUrl` e `plataformaProdutoId` dos materiais vendidos na Hotmart.
+1. No painel administrativo, ajuste `checkoutUrl` e `plataformaProdutoId` dos materiais vendidos na
+   Hotmart.
 2. Copie o `hottok` do painel da Hotmart para `HOTMART_HOTTOK`.
 3. Cadastre a URL de webhook:
 
@@ -119,6 +179,12 @@ Webhooks exigem uma URL pública. Em desenvolvimento, use um túnel (por exemplo
 | `CHECKOUT_REF_PARAM` | `ref` | Parâmetro de referência na URL de checkout |
 | `KIWIFY_WEBHOOK_SECRET` | vazio | Segredo HMAC da Kiwify |
 | `HOTMART_HOTTOK` | vazio | Token de webhook da Hotmart |
+| `ADMIN_PASSWORD` | `demo-admin` em demo | Senha do painel (12+ em produção) |
+| `ADMIN_SESSION_HOURS` | `12` | Duração da sessão do painel |
+| `UPLOAD_DIR` | `./server/data/uploads` | Pasta dos uploads |
+| `MAX_IMAGE_MB` | `5` | Limite de imagem (MB) |
+| `MAX_PDF_MB` | `60` | Limite de PDF (MB) |
+| `PREVIEW_SECRET` | derivado em demo | Segredo dos links de prévia |
 
 ## Como o pedido funciona
 
@@ -135,11 +201,13 @@ Webhooks exigem uma URL pública. Em desenvolvimento, use um túnel (por exemplo
 ## Estrutura
 
 ```
-shared/            tipos e catálogo (usados pelo front e pela API)
-server/            Express, SQLite, pedidos, adaptadores e webhooks
+shared/            tipos, catálogo semente e slugs (usados pelo front e pela API)
+server/            Express, SQLite, pedidos, uploads, prévia e webhooks
+  data/            banco e uploads (ignorados pelo git)
 src/               React + Vite + Tailwind
-  components/      cabeçalho, rodapé, filtros, cards, capas
+  components/      cabeçalho, rodapé, filtros, cards, capas e prévia
   pages/           catálogo, produto, carrinho, checkout, obrigado
+  pages/admin/     login, lista, formulário e abas do painel
   lib/             moeda, catálogo, carrinho, checkout, API
 tests/             vitest (unidade, API com supertest e páginas com jsdom)
 public/covers/     capas SVG dos materiais
@@ -158,13 +226,26 @@ memória via `supertest`.
 ## Deploy
 
 1. `npm ci && npm run build`
-2. Configure as variáveis de ambiente no host (nunca comite o `.env`).
-3. Rode `NODE_ENV=production npm start` com um volume persistente para `DATABASE_PATH`.
+2. Configure as variáveis de ambiente no host (nunca comite o `.env`), incluindo `ADMIN_PASSWORD`
+   forte e `PREVIEW_SECRET` próprio.
+3. Rode `NODE_ENV=production npm start` com um volume persistente para `DATABASE_PATH` e
+   `UPLOAD_DIR`.
 4. Aponte o proxy para a porta da API; em produção o Express também serve o `dist/`.
 5. Cadastre as URLs de webhook da Kiwify e da Hotmart no domínio final.
+6. Faça backup periódico de `server/data` (banco e uploads).
+
+## Checklist de produção
+
+- `PAYMENT_MODE=live` com `KIWIFY_WEBHOOK_SECRET` e `HOTMART_HOTTOK` configurados;
+- `ADMIN_PASSWORD` com 12+ caracteres e diferente da senha de demonstração;
+- `PREVIEW_SECRET` aleatório (não reuse o `DEMO_SECRET`);
+- URLs públicas de webhook cadastradas nas duas plataformas;
+- `DATABASE_PATH` e `UPLOAD_DIR` em volume persistente com backup;
+- preços do painel espelhando as ofertas reais das plataformas;
+- catálogo público sem caminhos privados (apenas URLs de capa e galeria).
 
 ## Aviso sobre preços
 
 O catálogo exibe o preço para o professor, mas quem cobra é a Kiwify ou a Hotmart. Sempre que mudar
-uma oferta na plataforma, atualize `precoCentavos` em `shared/catalog/products.json` no mesmo
-commit. Preço divergente não é corrigido automaticamente: é um erro de configuração.
+uma oferta na plataforma, atualize `precoCentavos` no painel administrativo. Preço divergente não é
+corrigido automaticamente: é um erro de configuração.
