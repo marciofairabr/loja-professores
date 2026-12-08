@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { HealthView, OrderStatus, OrderView, PurchaseStatus } from '../../shared/types';
+import { useCart } from '../context/CartContext';
+import { useTracking } from '../context/TrackingContext';
 import { getHealth, getOrder, demoPay } from '../lib/api';
 import { appendRefs } from '../lib/checkout';
 import { loadLastOrder, saveLastOrder } from '../lib/lastOrder';
 import { formatBRL } from '../lib/money';
 import { redirectTo } from '../lib/navigation';
+import { markPurchaseTracked, wasPurchaseTracked } from '../lib/tracking';
+import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   pendente: 'Pendente',
@@ -31,7 +35,10 @@ const STATUS_CLASS: Record<PurchaseStatus, string> = {
 };
 
 export function ThankYouPage() {
+  useDocumentTitle('Confirmação do pedido');
   const { orderId } = useParams();
+  const { clear } = useCart();
+  const { track } = useTracking();
   const [order, setOrder] = useState<OrderView | null>(null);
   const [health, setHealth] = useState<HealthView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,6 +66,28 @@ export function ThankYouPage() {
   }, [id]);
 
   const hasPending = order?.purchases.some((purchase) => purchase.status === 'pendente') ?? false;
+
+  useEffect(() => {
+    if (order?.status === 'pago') {
+      clear();
+    }
+  }, [order?.status, clear]);
+
+  useEffect(() => {
+    if (!order || order.status !== 'pago' || wasPurchaseTracked(order.id)) return;
+
+    const sent = track('Purchase', {
+      orderId: order.id,
+      valueCents: order.totalCents,
+      items: order.purchases.map((purchase) => ({
+        id: purchase.productId,
+        nome: purchase.title,
+        precoCentavos: purchase.amountCents,
+      })),
+    });
+
+    if (sent) markPurchaseTracked(order.id);
+  }, [order, track]);
 
   useEffect(() => {
     if (!id || !hasPending) return;
@@ -107,7 +136,7 @@ export function ThankYouPage() {
     return (
       <main className="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
         <p className="text-muted" role="status">
-          Consultando o seu pedido…
+          Consultando o seu pedido...
         </p>
       </main>
     );
@@ -149,9 +178,29 @@ export function ThankYouPage() {
       </div>
       <p className="mt-4 max-w-2xl leading-relaxed text-muted">
         {allPaid
-          ? 'O acesso aos materiais é enviado pela plataforma de pagamento para o e-mail usado na compra. Confira também a caixa de spam.'
+          ? 'O acesso aos materiais foi confirmado. Você também pode acessar seus infoprodutos e ebooks na Área de Membros usando o e-mail da compra.'
           : 'Algumas etapas ainda não foram concluídas. Você pode continuar de onde parou — o pedido fica salvo neste navegador.'}
       </p>
+
+      {allPaid ? (
+        <div className="mt-6 rounded-2xl border border-forest/20 bg-forest/5 p-5">
+          <p className="font-semibold text-ink">Acesso liberado na Área de Membros</p>
+          <p className="mt-1 text-sm text-muted">
+            No primeiro acesso, crie sua senha com o e-mail da compra e este código do pedido.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link
+              to={`/membros?ativar=1&pedido=${encodeURIComponent(order.id)}`}
+              className="inline-flex rounded-full bg-terracotta px-5 py-2.5 text-sm font-semibold text-white hover:bg-terracotta-dark"
+            >
+              Acessar área de membros
+            </Link>
+            <code className="inline-flex items-center rounded-xl border border-line bg-white/80 px-3 py-2 text-xs text-muted">
+              Pedido: {order.id}
+            </code>
+          </div>
+        </div>
+      ) : null}
 
       <section aria-label="Compras do pedido" className="mt-8 space-y-3">
         {order.purchases.map((purchase) => (
@@ -183,7 +232,7 @@ export function ThankYouPage() {
             disabled={busy}
             className="rounded-full bg-terracotta px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-terracotta-dark disabled:opacity-60"
           >
-            {busy ? 'Continuando…' : 'Continuar etapa pendente'}
+            {busy ? 'Continuando...' : 'Continuar etapa pendente'}
           </button>
         ) : null}
         <Link
@@ -195,7 +244,7 @@ export function ThankYouPage() {
       </div>
 
       <p className="mt-6 text-xs leading-relaxed text-muted">
-        Pedido {order.id} · criado em {new Date(order.createdAt).toLocaleString('pt-BR')} · total{' '}
+        Pedido {order.id} — criado em {new Date(order.createdAt).toLocaleString('pt-BR')} — total{' '}
         {formatBRL(order.totalCents)}
       </p>
     </main>

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ProductCover } from '../components/ProductCover';
 import { PreviewSection } from '../components/PreviewSection';
 import { useCart } from '../context/CartContext';
 import { useCatalog } from '../context/CatalogContext';
+import { useTracking } from '../context/TrackingContext';
 import { getProductPreview } from '../lib/api';
 import { getProductBySlug, SUBJECT_LABELS, YEAR_LABELS } from '../lib/catalog';
 import { formatBRL } from '../lib/money';
@@ -16,10 +17,20 @@ export function ProductPage() {
   const { products, status } = useCatalog();
   const product = slug ? getProductBySlug(products, slug) : undefined;
   const { add, state } = useCart();
+  const { track } = useTracking();
   const [justAdded, setJustAdded] = useState(false);
   const [preview, setPreview] = useState<ProductPreviewView | null>(null);
+  const viewed = useRef<string | null>(null);
 
   useDocumentTitle(product?.nome);
+
+  useEffect(() => {
+    if (!product || viewed.current === product.id) return;
+    viewed.current = product.id;
+    track('ViewContent', {
+      items: [{ id: product.id, nome: product.nome, precoCentavos: product.precoCentavos }],
+    });
+  }, [product, track]);
 
   useEffect(() => {
     if (!slug) return;
@@ -60,6 +71,9 @@ export function ProductPage() {
 
   function handleAdd() {
     add(product!.id);
+    track('AddToCart', {
+      items: [{ id: product!.id, nome: product!.nome, precoCentavos: product!.precoCentavos }],
+    });
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 2200);
   }

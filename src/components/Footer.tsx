@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
+import { ConsentPreferencesButton } from './ConsentPreferencesButton';
 
 export function Footer() {
   return (
     <footer className="mt-20 border-t border-line bg-white/40">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3 sm:px-6">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <div>
           <p className="font-display text-lg font-semibold text-ink">Aula Pronta</p>
           <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">
@@ -19,9 +20,32 @@ export function Footer() {
               </Link>
             </li>
             <li>
+              <Link className="hover:text-terracotta" to="/membros">
+                Área de membros
+              </Link>
+            </li>
+            <li>
               <Link className="hover:text-terracotta" to="/carrinho">
                 Carrinho
               </Link>
+            </li>
+          </ul>
+        </div>
+        <div className="text-sm text-muted">
+          <p className="mb-2 font-semibold text-ink">Legal</p>
+          <ul className="space-y-1">
+            <li>
+              <Link className="hover:text-terracotta" to="/privacidade">
+                Termos de privacidade
+              </Link>
+            </li>
+            <li>
+              <Link className="hover:text-terracotta" to="/termos-de-uso">
+                Termos de uso
+              </Link>
+            </li>
+            <li>
+              <ConsentPreferencesButton />
             </li>
           </ul>
         </div>

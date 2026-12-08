@@ -1,5 +1,5 @@
 import type { ProductDraft, ProductRecord } from '../../shared/catalog/schema';
-import type { ProductPreviewView } from '../../shared/types';
+import type { ProductPreviewView, TrackingSettings } from '../../shared/types';
 
 export interface AdminIssue {
   path: string;
@@ -120,4 +120,17 @@ export function adminUpload(kind: UploadKind, file: File): Promise<UploadResult>
   const body = new FormData();
   body.append('file', file);
   return request(`/api/admin/uploads?kind=${kind}`, { method: 'POST', body });
+}
+
+export type AdminTrackingInput = Omit<TrackingSettings, 'atualizadoEm'>;
+
+export function adminGetTracking(): Promise<TrackingSettings> {
+  return request('/api/admin/tracking');
+}
+
+export function adminUpdateTracking(input: AdminTrackingInput): Promise<TrackingSettings> {
+  return request('/api/admin/tracking', {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
 }

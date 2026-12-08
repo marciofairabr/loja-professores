@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { adminLogout, adminMe } from '../../lib/adminApi';
 
 type GuardState = 'checking' | 'ok' | 'anon';
@@ -49,13 +49,28 @@ export function AdminLayout() {
             <Link to="/admin" className="font-display text-lg font-semibold text-ink">
               Painel da loja
             </Link>
-            <nav aria-label="Administração">
-              <Link
+            <nav aria-label="Administração" className="flex items-center gap-5">
+              <NavLink
                 to="/admin"
-                className="text-sm font-semibold text-terracotta hover:underline"
+                end
+                className={({ isActive }) =>
+                  isActive
+                    ? 'text-sm font-semibold text-terracotta'
+                    : 'text-sm font-semibold text-muted hover:text-terracotta'
+                }
               >
                 Produtos
-              </Link>
+              </NavLink>
+              <NavLink
+                to="/admin/rastreamento"
+                className={({ isActive }) =>
+                  isActive
+                    ? 'text-sm font-semibold text-terracotta'
+                    : 'text-sm font-semibold text-muted hover:text-terracotta'
+                }
+              >
+                Rastreamento
+              </NavLink>
             </nav>
           </div>
           <div className="flex items-center gap-4">

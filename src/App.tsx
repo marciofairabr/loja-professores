@@ -1,7 +1,9 @@
 ﻿import { Route, Routes, useLocation } from 'react-router-dom';
+import { ConsentBanner } from './components/ConsentBanner';
 import { DemoBanner } from './components/DemoBanner';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
+import { TrackingPageViews } from './components/TrackingPageViews';
 import { CartPage } from './pages/CartPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { CheckoutPage } from './pages/CheckoutPage';
@@ -14,6 +16,7 @@ import { ThankYouPage } from './pages/ThankYouPage';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { AdminProductsPage } from './pages/admin/AdminProductsPage';
+import { AdminTrackingPage } from './pages/admin/AdminTrackingPage';
 import { ProductFormPage } from './pages/admin/ProductFormPage';
 
 export function AppRoutes() {
@@ -31,6 +34,7 @@ export function AppRoutes() {
       {isAdmin ? null : <Header />}
       {isAdmin ? null : <DemoBanner />}
       <div id="conteudo" className="flex-1">
+        <TrackingPageViews />
         <Routes>
           <Route path="/" element={<CatalogPage />} />
           <Route path="/produto/:slug" element={<ProductPage />} />
@@ -45,11 +49,13 @@ export function AppRoutes() {
             <Route index element={<AdminProductsPage />} />
             <Route path="produtos/novo" element={<ProductFormPage />} />
             <Route path="produtos/:id" element={<ProductFormPage />} />
+            <Route path="rastreamento" element={<AdminTrackingPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>
       {isAdmin ? null : <Footer />}
+      {isAdmin ? null : <ConsentBanner />}
     </div>
   );
 }

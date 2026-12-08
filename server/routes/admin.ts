@@ -32,6 +32,11 @@ import {
   unpublishProductRecord,
   updateProductRecord,
 } from '../products';
+import {
+  getTrackingSettings,
+  saveTrackingSettings,
+  trackingInputSchema,
+} from '../tracking';
 
 interface AdminDeps {
   db: DatabaseSync;
@@ -97,6 +102,18 @@ export function registerAdminRoutes(app: Express, { db, config }: AdminDeps): vo
 
   router.get('/products', (_req: Request, res: Response) => {
     res.json(listAllRecords(db));
+  });
+
+  router.get('/tracking', (_req: Request, res: Response) => {
+    res.json(getTrackingSettings(db));
+  });
+
+  router.put('/tracking', (req: Request, res: Response) => {
+    const parsed = trackingInputSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'dados inválidos', issues: parsed.error.issues });
+    }
+    return res.json(saveTrackingSettings(db, parsed.data));
   });
 
   router.get('/products/:id', (req: Request, res: Response) => {

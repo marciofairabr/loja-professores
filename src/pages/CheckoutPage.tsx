@@ -2,22 +2,27 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { HealthView, OrderView, Provider } from '../../shared/types';
 import { useCart } from '../context/CartContext';
+import { useTracking } from '../context/TrackingContext';
 import { createOrder, demoPay, getHealth } from '../lib/api';
 import { appendRefs } from '../lib/checkout';
 import { saveLastOrder } from '../lib/lastOrder';
 import { formatBRL } from '../lib/money';
 import { redirectTo } from '../lib/navigation';
+import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 const PROVIDER_LABEL: Record<Provider, string> = { kiwify: 'Kiwify', hotmart: 'Hotmart' };
 
 export function CheckoutPage() {
-  const { items, state } = useCart();
+  useDocumentTitle('Checkout');
+  const { items, state, clear } = useCart();
+  const { track } = useTracking();
   const [order, setOrder] = useState<OrderView | null>(null);
   const [health, setHealth] = useState<HealthView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const creating = useRef(false);
+  const checkoutTracked = useRef<string | null>(null);
 
   useEffect(() => {
     if (creating.current || state.items.length === 0) return;
@@ -36,6 +41,28 @@ export function CheckoutPage() {
         setError(cause instanceof Error ? cause.message : 'Não foi possível criar o pedido');
       });
   }, [state.items, attempt]);
+
+  useEffect(() => {
+    if (order?.status === 'pago') {
+      clear();
+    }
+  }, [order?.status, clear]);
+
+  useEffect(() => {
+    if (!order || checkoutTracked.current === order.id) return;
+
+    const sent = track('InitiateCheckout', {
+      orderId: order.id,
+      valueCents: order.totalCents,
+      items: order.purchases.map((purchase) => ({
+        id: purchase.productId,
+        nome: purchase.title,
+        precoCentavos: purchase.amountCents,
+      })),
+    });
+
+    if (sent) checkoutTracked.current = order.id;
+  }, [order, track]);
 
   if (items.length === 0 && !order) {
     return (
@@ -98,6 +125,9 @@ export function CheckoutPage() {
       if (health!.mode === 'demo') {
         const updated = await demoPay(order!.id, current.id);
         setOrder(updated);
+        if (updated.status === 'pago') {
+          clear();
+        }
       } else {
         redirectTo(appendRefs(current.checkoutUrl, 'ref', `${order!.id}.${current.id}`));
       }

@@ -68,7 +68,8 @@ O que o painel permite:
 - enviar capa, imagens da galeria, PDF completo e PDF de amostra;
 - montar a prévia do ebook (resumo, galeria e primeiras páginas do PDF);
 - publicar, despublicar, arquivar e excluir materiais;
-- acompanhar preço, plataforma de pagamento, ID do produto e URL de checkout.
+- acompanhar preço, plataforma de pagamento, ID do produto e URL de checkout;
+- configurar Meta Pixel, Google Ads e Google Analytics 4 em **Rastreamento**.
 
 O cookie de administrador é `ap_admin` (httpOnly) e as mutações exigem o header
 `x-admin-request: 1` e uma `Origin` válida. A sessão dura `ADMIN_SESSION_HOURS` horas.
@@ -114,6 +115,27 @@ Rascunhos exigem apenas nome, matéria e ano. Para publicar, o material também 
 Editar um material publicado preserva o status. Para tirá-lo da loja, use **Despublicar**; para
 guardar sem apagar, use **Arquivar**. **Excluir** só aparece para arquivados e é recusado se o
 material já tiver sido vendido.
+
+## Rastreamento e pixels
+
+O painel em `/admin/rastreamento` guarda os identificadores públicos de:
+
+- **Meta Pixel** (`123456789012345`) — eventos de página, produto, carrinho e compra;
+- **Google Ads** (`AW-123456789`) — conversão de compra, com rótulo opcional;
+- **Google Analytics 4** (`G-XXXXXXXXXX`) — eventos de navegação e comércio eletrônico.
+
+As tags nunca carregam antes da escolha do visitante. Meta e Google Ads dependem do consentimento de
+**Marketing**; o GA4 depende de **Análise**. Se o visitante recusar ou revogar, a loja não envia novos
+eventos, mesmo que a configuração esteja ativa no painel.
+
+Eventos enviados: `PageView`, `ViewContent` (página do material), `AddToCart`,
+`InitiateCheckout` (checkout aberto) e `Purchase`. A compra é registrada uma vez por pedido no
+navegador; o GA4 recebe `purchase` e o Google Ads recebe `conversion` com `transaction_id`. Sem o
+rótulo de conversão do Google Ads, a compra não é enviada como conversão.
+
+Os IDs de pixel e de medição são públicos por natureza. Nunca coloque segredos, tokens de API ou
+senhas nesses campos. A API pública expõe apenas provedores ativos:
+`GET /api/tracking` devolve `{ metaPixelId, googleAds, ga4Id }`, com `null` para o que está desligado.
 
 ## Configurando a Kiwify
 

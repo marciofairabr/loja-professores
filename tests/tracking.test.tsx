@@ -1,0 +1,190 @@
+// @vitest-environment jsdom
+import { waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CONSENT_STORAGE_KEY, CONSENT_VERSION } from '../src/lib/consent';
+import {
+  loadGa4,
+  loadMetaPixel,
+  resetTracking,
+  sendTrackingEvent,
+  wasPurchaseTracked,
+  markPurchaseTracked,
+} from '../src/lib/tracking';
+import { renderApp } from './helpers/render-app';
+
+const fetchMock = vi.fn();
+
+vi.stubGlobal('fetch', fetchMock);
+
+function json(body: unknown, status = 200) {
+  return { ok: status >= 200 && status < 300, status, json: async () => body };
+}
+
+function grantConsent(choices: { analise: boolean; marketing: boolean }) {
+  localStorage.setItem(
+    CONSENT_STORAGE_KEY,
+    JSON.stringify({
+      versao: CONSENT_VERSION,
+      data: new Date().toISOString(),
+      ...choices,
+    }),
+  );
+}
+
+beforeEach(() => {
+  resetTracking();
+  localStorage.clear();
+  fetchMock.mockReset();
+  fetchMock.mockImplementation(async (url: string) => {
+    if (url === '/api/tracking') {
+      return json({
+        metaPixelId: '123456789012345',
+        googleAds: { id: 'AW-123456789', rotulo: 'AbC123xyz' },
+        ga4Id: 'G-ABCD1234',
+      });
+    }
+    return json({ ok: true, mode: 'demo' });
+  });
+});
+
+describe('carregamento de pixels', () => {
+  it('inicializa o Meta Pixel uma única vez', () => {
+    loadMetaPixel('123456789012345');
+    loadMetaPixel('123456789012345');
+
+    expect(window.fbq?.queue).toContainEqual(['init', '123456789012345']);
+    expect(document.querySelectorAll('script[data-tracking="meta-sdk"]')).toHaveLength(1);
+  });
+
+  it('configura o GA4 sem disparar page_view automático', () => {
+    loadGa4('G-ABCD1234');
+
+    expect(window.dataLayer).toContainEqual(['config', 'G-ABCD1234', { send_page_view: false }]);
+    expect(document.querySelector('script[data-tracking="gtag-G-ABCD1234"]')).toHaveAttribute(
+      'src',
+      'https://www.googletagmanager.com/gtag/js?id=G-ABCD1234',
+    );
+  });
+
+  it('envia compra para Meta, GA4 e Google Ads', () => {
+    loadMetaPixel('123456789012345');
+    loadGa4('G-ABCD1234');
+
+    const sent = sendTrackingEvent(
+      'Purchase',
+      {
+        orderId: 'o1',
+        valueCents: 6980,
+        items: [{ id: 'p1', nome: 'Funções na prática', precoCentavos: 6980 }],
+      },
+      {
+        metaPixelId: '123456789012345',
+        googleAds: { id: 'AW-123456789', rotulo: 'AbC123xyz' },
+        ga4Id: 'G-ABCD1234',
+      },
+      { marketing: true, analise: true },
+    );
+
+    expect(sent).toBe(true);
+    expect(window.fbq?.queue).toContainEqual([
+      'track',
+      'Purchase',
+      expect.objectContaining({ value: 69.8, order_id: 'o1', currency: 'BRL' }),
+      { eventID: 'o1' },
+    ]);
+    expect(window.dataLayer).toContainEqual([
+      'event',
+      'purchase',
+      expect.objectContaining({ transaction_id: 'o1', value: 69.8 }),
+    ]);
+    expect(window.dataLayer).toContainEqual([
+      'event',
+      'conversion',
+      expect.objectContaining({ send_to: 'AW-123456789/AbC123xyz', transaction_id: 'o1' }),
+    ]);
+  });
+
+  it('não envia nada sem a categoria de consentimento', () => {
+    loadMetaPixel('123456789012345');
+    loadGa4('G-ABCD1234');
+
+    const sent = sendTrackingEvent(
+      'ViewContent',
+      { items: [{ id: 'p1', nome: 'Material', precoCentavos: 2990 }] },
+      {
+        metaPixelId: '123456789012345',
+        googleAds: { id: 'AW-123456789', rotulo: 'AbC123xyz' },
+        ga4Id: 'G-ABCD1234',
+      },
+      { marketing: false, analise: false },
+    );
+
+    expect(sent).toBe(false);
+    expect(window.fbq?.queue).not.toContainEqual(expect.arrayContaining(['track']));
+    expect(window.dataLayer).not.toContainEqual(expect.arrayContaining(['event']));
+  });
+
+  it('registra a compra uma vez por pedido', () => {
+    const storage = window.localStorage;
+    expect(wasPurchaseTracked('o1', storage)).toBe(false);
+
+    markPurchaseTracked('o1', storage);
+    expect(wasPurchaseTracked('o1', storage)).toBe(true);
+    expect(wasPurchaseTracked('o2', storage)).toBe(false);
+  });
+});
+
+describe('rastreamento com consentimento', () => {
+  it('não carrega tags antes do visitante decidir', async () => {
+    renderApp();
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/tracking', expect.anything()));
+    expect(window.fbq).toBeUndefined();
+    expect(document.querySelector('script[data-tracking]')).toBeNull();
+  });
+
+  it('carrega Meta e envia page view quando marketing é aceito', async () => {
+    grantConsent({ analise: false, marketing: true });
+    renderApp();
+
+    await waitFor(() =>
+      expect(window.fbq?.queue).toContainEqual(['init', '123456789012345']),
+    );
+    await waitFor(() => expect(window.fbq?.queue).toContainEqual(['track', 'PageView']));
+    expect(window.dataLayer).not.toContainEqual(['config', 'G-ABCD1234', { send_page_view: false }]);
+  });
+
+  it('carrega GA4 apenas com consentimento de análise', async () => {
+    grantConsent({ analise: true, marketing: false });
+    renderApp();
+
+    await waitFor(() =>
+      expect(window.dataLayer).toContainEqual([
+        'config',
+        'G-ABCD1234',
+        { send_page_view: false },
+      ]),
+    );
+    await waitFor(() =>
+      expect(window.dataLayer).toContainEqual(
+        expect.arrayContaining(['event', 'page_view']),
+      ),
+    );
+    expect(window.fbq).toBeUndefined();
+  });
+
+  it('não carrega marketing quando só análise foi aceita', async () => {
+    grantConsent({ analise: true, marketing: false });
+    renderApp();
+
+    await waitFor(() =>
+      expect(window.dataLayer).toContainEqual([
+        'config',
+        'G-ABCD1234',
+        { send_page_view: false },
+      ]),
+    );
+    expect(window.fbq).toBeUndefined();
+    expect(document.querySelector('script[data-tracking="meta-sdk"]')).toBeNull();
+  });
+});

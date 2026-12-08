@@ -50,3 +50,20 @@ export interface HealthView {
   ok: boolean;
   mode: 'demo' | 'live';
 }
+
+export interface TrackingSettings {
+  metaPixelId: string;
+  metaAtivo: boolean;
+  googleAdsId: string;
+  googleAdsRotulo: string;
+  googleAdsAtivo: boolean;
+  ga4Id: string;
+  ga4Ativo: boolean;
+  atualizadoEm: string | null;
+}
+
+export interface PublicTrackingSettings {
+  metaPixelId: string | null;
+  googleAds: { id: string; rotulo: string } | null;
+  ga4Id: string | null;
+}

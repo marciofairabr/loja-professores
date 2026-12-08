@@ -1,5 +1,10 @@
 ﻿import type { Product } from '../../shared/catalog/schema';
-import type { HealthView, OrderView, ProductPreviewView } from '../../shared/types';
+import type {
+  HealthView,
+  OrderView,
+  ProductPreviewView,
+  PublicTrackingSettings,
+} from '../../shared/types';
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -46,6 +51,10 @@ export function demoPay(orderId: string, purchaseId: string): Promise<OrderView>
 
 export function getHealth(): Promise<HealthView> {
   return request<HealthView>('/api/health');
+}
+
+export function getPublicTracking(): Promise<PublicTrackingSettings> {
+  return request<PublicTrackingSettings>('/api/tracking');
 }
 
 export interface Member {

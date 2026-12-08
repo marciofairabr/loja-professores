@@ -10,6 +10,7 @@ import { registerDemoRoutes } from './demo';
 import { registerAdminRoutes } from './routes/admin';
 import { registerMemberRoutes } from './routes/members';
 import { registerProductRoutes } from './routes/products';
+import { registerTrackingRoutes } from './routes/tracking';
 import { registerUploadRoutes } from './uploads';
 import { registerWebhookRoutes } from './routes/webhooks';
 
@@ -51,6 +52,7 @@ export function createApp({ db, config }: AppDeps): Express {
   registerWebhookRoutes(app, { db, config });
   registerDemoRoutes(app, { db, config });
   registerProductRoutes(app, { db, config });
+  registerTrackingRoutes(app, { db });
   registerUploadRoutes(app, { db, config });
   registerAdminRoutes(app, { db, config });
   registerMemberRoutes(app, { db, config });

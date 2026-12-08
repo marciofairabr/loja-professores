@@ -1,10 +1,20 @@
 import { Link } from 'react-router-dom';
 import type { Product } from '../../shared/catalog/schema';
+import { useCart } from '../context/CartContext';
+import { useTracking } from '../context/TrackingContext';
 import { SUBJECT_LABELS, YEAR_LABELS } from '../lib/catalog';
 import { formatBRL } from '../lib/money';
 import { ProductCover } from './ProductCover';
 
 export function ProductCard({ product }: { product: Product }) {
+  const { state, add } = useCart();
+  const { track } = useTracking();
+  const inCart = state.items.some((item) => item.productId === product.id);
+  const discountPct =
+    product.precoDeCentavos && product.precoDeCentavos > product.precoCentavos
+      ? Math.round(((product.precoDeCentavos - product.precoCentavos) / product.precoDeCentavos) * 100)
+      : null;
+
   return (
     <article
       data-testid="product-card"
@@ -23,6 +33,11 @@ export function ProductCard({ product }: { product: Product }) {
         {product.selo ? (
           <span className="absolute left-3 top-3 rounded-full bg-ink px-3 py-1 text-xs font-semibold uppercase tracking-wide text-paper">
             {product.selo}
+          </span>
+        ) : null}
+        {discountPct ? (
+          <span className="absolute right-3 top-3 rounded-full bg-forest px-2.5 py-1 text-xs font-semibold text-white">
+            -{discountPct}%
           </span>
         ) : null}
       </Link>
@@ -55,12 +70,38 @@ export function ProductCard({ product }: { product: Product }) {
               {formatBRL(product.precoCentavos)}
             </p>
           </div>
-          <Link
-            to={`/produto/${product.slug}`}
-            className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-terracotta hover:text-terracotta"
-          >
-            Ver material
-          </Link>
+          <div className="flex items-center gap-2">
+            {inCart ? (
+              <Link
+                to="/carrinho"
+                className="rounded-full bg-forest/10 px-3.5 py-2 text-xs font-semibold text-forest transition-colors hover:bg-forest/20"
+              >
+                No carrinho
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  add(product.id);
+                  track('AddToCart', {
+                    items: [
+                      { id: product.id, nome: product.nome, precoCentavos: product.precoCentavos },
+                    ],
+                  });
+                }}
+                aria-label={`Adicionar ${product.nome} ao carrinho`}
+                className="rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-paper transition-colors hover:bg-terracotta"
+              >
+                Adicionar
+              </button>
+            )}
+            <Link
+              to={`/produto/${product.slug}`}
+              className="rounded-full border border-line px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-terracotta hover:text-terracotta"
+            >
+              Ver material
+            </Link>
+          </div>
         </div>
       </div>
     </article>
