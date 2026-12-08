@@ -17,9 +17,9 @@ import {
   type UploadKind,
   type UploadResult,
 } from '../../../lib/adminApi';
-import type { FormIssue, ProductFormApi } from './types';
+import type { FormIssue, FormValues, ProductFormApi } from './types';
 
-const EMPTY_DRAFT: ProductDraft = {
+const EMPTY_DRAFT: FormValues = {
   id: '',
   slug: '',
   nome: '',
@@ -44,12 +44,17 @@ const EMPTY_DRAFT: ProductDraft = {
   previaArquivoCompleto: false,
   imagensPreview: [],
   status: 'rascunho',
+  arquivoConteudo: null,
+  amostraConteudo: null,
 };
 
-function recordToDraft(record: ProductRecord): ProductDraft {
-  const { arquivoConteudo: _arquivo, amostraConteudo: _amostra, criadoEm: _criado, atualizadoEm: _atualizado, ...draft } =
-    record;
-  return draft;
+function recordToDraft(record: ProductRecord): FormValues {
+  const { criadoEm: _criadoEm, atualizadoEm: _atualizadoEm, ...rest } = record;
+  return {
+    ...rest,
+    arquivoConteudo: rest.arquivoConteudo ?? null,
+    amostraConteudo: rest.amostraConteudo ?? null,
+  };
 }
 
 function issuesToErrors(issues: FormIssue[]): Record<string, string> {
@@ -64,7 +69,7 @@ function toIssueList(issues: readonly { path: (string | number)[]; message: stri
   return issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message }));
 }
 
-function candidateFor(values: ProductDraft): ProductDraft {
+function candidateFor(values: FormValues): ProductDraft {
   return {
     ...values,
     id: values.id || 'novo',
@@ -72,7 +77,7 @@ function candidateFor(values: ProductDraft): ProductDraft {
   };
 }
 
-function toPayload(values: ProductDraft): AdminProductInput {
+function toPayload(values: FormValues): AdminProductInput {
   const {
     id: _id,
     slug,
@@ -80,21 +85,18 @@ function toPayload(values: ProductDraft): AdminProductInput {
     arquivoConteudo,
     amostraConteudo,
     ...rest
-  } = values as ProductDraft & {
-    arquivoConteudo?: string | null;
-    amostraConteudo?: string | null;
-  };
+  } = values;
 
   return {
     ...rest,
     ...(slug ? { slug } : {}),
-    ...(arquivoConteudo !== undefined ? { arquivoConteudo } : {}),
-    ...(amostraConteudo !== undefined ? { amostraConteudo } : {}),
+    arquivoConteudo,
+    amostraConteudo,
   };
 }
 
 export function useProductForm(idParam?: string): ProductFormApi {
-  const [values, setValues] = useState<ProductDraft>({ ...EMPTY_DRAFT });
+  const [values, setValues] = useState<FormValues>({ ...EMPTY_DRAFT });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [issueList, setIssueList] = useState<FormIssue[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -149,7 +151,7 @@ export function useProductForm(idParam?: string): ProductFormApi {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, []);
 
-  const setField = useCallback(<K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => {
+  const setField = useCallback(<K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
     setIsDirty(true);
     dirtyRef.current = true;

@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { InformationTab } from './ProductForm/InformationTab';
 import { PriceTab } from './ProductForm/PriceTab';
+import { ImagesTab } from './ProductForm/ImagesTab';
+import { ContentTab } from './ProductForm/ContentTab';
+import { PreviewTab } from './ProductForm/PreviewTab';
 import { useProductForm } from './ProductForm/useProductForm';
 import type { ProductFormApi } from './ProductForm/types';
 
@@ -129,10 +132,10 @@ export function ProductFormPage() {
         className="mt-6 rounded-2xl border border-line bg-white/60 p-6"
       >
         {tab === 'informacoes' ? <InformationTab form={form} /> : null}
+        {tab === 'imagens' ? <ImagesTab form={form} /> : null}
+        {tab === 'conteudo' ? <ContentTab form={form} /> : null}
         {tab === 'preco' ? <PriceTab form={form} /> : null}
-        {tab === 'imagens' || tab === 'conteudo' || tab === 'previa' ? (
-          <p className="text-sm text-muted">Disponível na próxima etapa.</p>
-        ) : null}
+        {tab === 'previa' ? <PreviewTab form={form} /> : null}
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 backdrop-blur">

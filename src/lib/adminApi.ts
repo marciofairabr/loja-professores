@@ -1,4 +1,5 @@
 import type { ProductDraft, ProductRecord } from '../../shared/catalog/schema';
+import type { ProductPreviewView } from '../../shared/types';
 
 export interface AdminIssue {
   path: string;
@@ -79,6 +80,10 @@ export function adminListProducts(): Promise<ProductRecord[]> {
 
 export function adminGetProduct(id: string): Promise<ProductRecord> {
   return request(`/api/admin/products/${encodeURIComponent(id)}`);
+}
+
+export function adminGetProductPreview(id: string): Promise<ProductPreviewView> {
+  return request(`/api/admin/products/${encodeURIComponent(id)}/preview`);
 }
 
 export function adminCreateProduct(input: AdminProductInput): Promise<ProductRecord> {

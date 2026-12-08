@@ -7,9 +7,14 @@ export interface FormIssue {
   message: string;
 }
 
+export type FormValues = ProductDraft & {
+  arquivoConteudo: string | null;
+  amostraConteudo: string | null;
+};
+
 export interface ProductFormApi {
-  values: ProductDraft;
-  setField<K extends keyof ProductDraft>(key: K, value: ProductDraft[K]): void;
+  values: FormValues;
+  setField<K extends keyof FormValues>(key: K, value: FormValues[K]): void;
   errors: Record<string, string>;
   issueList: FormIssue[];
   errorMessage: string | null;
