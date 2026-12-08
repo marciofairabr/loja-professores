@@ -12,6 +12,9 @@ export interface AppConfig {
   adminPassword: string;
   adminSessionHours: number;
   previewSecret: string;
+  uploadDir: string;
+  maxImageMb: number;
+  maxPdfMb: number;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
@@ -29,6 +32,9 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     adminPassword: env.ADMIN_PASSWORD ?? (paymentMode === 'live' ? '' : 'demo-admin'),
     adminSessionHours: Number(env.ADMIN_SESSION_HOURS ?? 12),
     previewSecret: env.PREVIEW_SECRET ?? env.DEMO_SECRET ?? 'segredo-demo',
+    uploadDir: env.UPLOAD_DIR ?? './server/data/uploads',
+    maxImageMb: Number(env.MAX_IMAGE_MB ?? 5),
+    maxPdfMb: Number(env.MAX_PDF_MB ?? 60),
   };
 
   if (paymentMode === 'live' && (!config.kiwifyWebhookSecret || !config.hotmartHottok)) {

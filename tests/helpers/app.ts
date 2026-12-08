@@ -1,4 +1,7 @@
 import type { Express } from 'express';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import request from 'supertest';
 import { createApp } from '../../server/app';
 import { loadConfig, type AppConfig } from '../../server/config';
@@ -25,6 +28,7 @@ export function createTestApp(overrides: Partial<AppConfig> = {}): TestApp {
     ...loadConfig({ PAYMENT_MODE: 'demo', DEMO_SECRET: 'demo-secret' } as NodeJS.ProcessEnv),
     adminPassword: ADMIN_PASSWORD,
     previewSecret: 'test-preview',
+    uploadDir: mkdtempSync(join(tmpdir(), 'loja-uploads-')),
     ...overrides,
   };
   const app = createApp({ db, config });

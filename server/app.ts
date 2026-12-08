@@ -10,6 +10,7 @@ import { registerDemoRoutes } from './demo';
 import { registerAdminRoutes } from './routes/admin';
 import { registerMemberRoutes } from './routes/members';
 import { registerProductRoutes } from './routes/products';
+import { registerUploadRoutes } from './uploads';
 import { registerWebhookRoutes } from './routes/webhooks';
 
 export interface AppDeps {
@@ -31,27 +32,37 @@ export function createApp({ db, config }: AppDeps): Express {
   app.post('/api/orders', (req, res) => {
     const productIds = req.body?.productIds;
     if (!Array.isArray(productIds)) {
-      return res.status(400).json({ error: 'productIds Ǹ obrigat��rio' });
+      return res.status(400).json({ error: 'productIds é obrigatório' });
     }
     try {
       const order = createOrder(db, { productIds });
       return res.status(201).json(order);
     } catch {
-      return res.status(400).json({ error: 'pedido invǭlido' });
+      return res.status(400).json({ error: 'pedido inválido' });
     }
   });
 
   app.get('/api/orders/:id', (req, res) => {
     const order = getOrderView(db, req.params.id);
-    if (!order) return res.status(404).json({ error: 'pedido nǜo encontrado' });
+    if (!order) return res.status(404).json({ error: 'pedido não encontrado' });
     return res.json(order);
   });
 
   registerWebhookRoutes(app, { db, config });
   registerDemoRoutes(app, { db, config });
   registerProductRoutes(app, { db });
+  registerUploadRoutes(app, { db, config });
   registerAdminRoutes(app, { db, config });
   registerMemberRoutes(app, { db, config });
+
+  for (const kind of ['capas', 'galeria'] as const) {
+    app.use(
+      `/uploads/${kind}`,
+      express.static(join(config.uploadDir, kind), {
+        setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
+      }),
+    );
+  }
 
   const dist = join(fileURLToPath(new URL('..', import.meta.url)), 'dist');
   if (process.env.NODE_ENV === 'production' && existsSync(dist)) {
