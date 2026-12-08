@@ -29,6 +29,7 @@ export function ProductFormPage() {
   const form = useProductForm(id);
   const [tab, setTab] = useState<TabKey>('informacoes');
   const summaryRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Partial<Record<TabKey, HTMLButtonElement | null>>>({});
 
   useEffect(() => {
     if (form.issueList.length > 0) summaryRef.current?.focus();
@@ -52,6 +53,19 @@ export function ProductFormPage() {
   }
 
   const saveLabel = form.status === 'publicado' ? 'Salvar alterações (mantém publicado)' : 'Salvar rascunho';
+
+  function handleTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % TABS.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + TABS.length) % TABS.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = TABS.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = TABS[nextIndex].key;
+    setTab(nextTab);
+    tabRefs.current[nextTab]?.focus();
+  }
 
   return (
     <div className="pb-28">
@@ -99,21 +113,29 @@ export function ProductFormPage() {
       ) : null}
 
       {form.notice ? (
-        <p className="mt-6 rounded-xl border border-forest/30 bg-forest/10 px-4 py-3 text-sm text-forest">
+        <p
+          aria-live="polite"
+          className="mt-6 rounded-xl border border-forest/30 bg-forest/10 px-4 py-3 text-sm text-forest"
+        >
           {form.notice}
         </p>
       ) : null}
 
       <div role="tablist" aria-label="Seções do material" className="mt-6 flex flex-wrap gap-2 border-b border-line">
-        {TABS.map((item) => (
+        {TABS.map((item, index) => (
           <button
             key={item.key}
+            ref={(element) => {
+              tabRefs.current[item.key] = element;
+            }}
             role="tab"
             type="button"
             id={`tab-${item.key}`}
             aria-selected={tab === item.key}
             aria-controls={`panel-${item.key}`}
+            tabIndex={tab === item.key ? 0 : -1}
             onClick={() => setTab(item.key)}
+            onKeyDown={(event) => handleTabKeyDown(event, index)}
             className={`-mb-px rounded-t-xl px-4 py-2.5 text-sm font-semibold ${
               tab === item.key
                 ? 'border-b-2 border-terracotta text-terracotta'

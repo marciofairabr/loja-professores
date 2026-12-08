@@ -49,7 +49,7 @@ export function AdminLayout() {
             <Link to="/admin" className="font-display text-lg font-semibold text-ink">
               Painel da loja
             </Link>
-            <nav aria-label="Painel">
+            <nav aria-label="Administração">
               <Link
                 to="/admin"
                 className="text-sm font-semibold text-terracotta hover:underline"
