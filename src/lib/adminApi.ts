@@ -1,9 +1,24 @@
-import type { ProductRecord } from '../../shared/catalog/schema';
+import type { ProductDraft, ProductRecord } from '../../shared/catalog/schema';
 
 export interface AdminIssue {
   path: string;
   message: string;
 }
+
+export type UploadKind = 'capas' | 'galeria' | 'pdfs' | 'amostras';
+
+export interface UploadResult {
+  path: string;
+  url: string | null;
+  bytes: number;
+  mime: string;
+}
+
+export type AdminProductInput = Omit<ProductDraft, 'id' | 'slug' | 'status'> & {
+  slug?: string;
+  arquivoConteudo?: string | null;
+  amostraConteudo?: string | null;
+};
 
 export class AdminApiError extends Error {
   constructor(
@@ -18,8 +33,9 @@ export class AdminApiError extends Error {
 
 async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method ?? 'GET').toUpperCase();
+  const isFormData = typeof FormData !== 'undefined' && init.body instanceof FormData;
   const headers: Record<string, string> = {
-    ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}),
+    ...(init.body !== undefined && !isFormData ? { 'content-type': 'application/json' } : {}),
     ...(method !== 'GET' ? { 'x-admin-request': '1' } : {}),
     ...((init.headers as Record<string, string> | undefined) ?? {}),
   };
@@ -63,4 +79,40 @@ export function adminListProducts(): Promise<ProductRecord[]> {
 
 export function adminGetProduct(id: string): Promise<ProductRecord> {
   return request(`/api/admin/products/${encodeURIComponent(id)}`);
+}
+
+export function adminCreateProduct(input: AdminProductInput): Promise<ProductRecord> {
+  return request('/api/admin/products', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function adminUpdateProduct(id: string, input: AdminProductInput): Promise<ProductRecord> {
+  return request(`/api/admin/products/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+}
+
+export function adminPublish(id: string): Promise<ProductRecord> {
+  return request(`/api/admin/products/${encodeURIComponent(id)}/publicar`, { method: 'POST' });
+}
+
+export function adminUnpublish(id: string): Promise<ProductRecord> {
+  return request(`/api/admin/products/${encodeURIComponent(id)}/despublicar`, { method: 'POST' });
+}
+
+export function adminArchive(id: string): Promise<ProductRecord> {
+  return request(`/api/admin/products/${encodeURIComponent(id)}/arquivar`, { method: 'POST' });
+}
+
+export function adminDelete(id: string): Promise<void> {
+  return request(`/api/admin/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function adminUpload(kind: UploadKind, file: File): Promise<UploadResult> {
+  const body = new FormData();
+  body.append('file', file);
+  return request(`/api/admin/uploads?kind=${kind}`, { method: 'POST', body });
 }

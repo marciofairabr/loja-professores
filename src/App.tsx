@@ -14,6 +14,7 @@ import { ThankYouPage } from './pages/ThankYouPage';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { AdminProductsPage } from './pages/admin/AdminProductsPage';
+import { ProductFormPage } from './pages/admin/ProductFormPage';
 
 export function AppRoutes() {
   const location = useLocation();
@@ -42,6 +43,8 @@ export function AppRoutes() {
           <Route path="/admin/login" element={<AdminLoginPage />} />
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminProductsPage />} />
+            <Route path="produtos/novo" element={<ProductFormPage />} />
+            <Route path="produtos/:id" element={<ProductFormPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
