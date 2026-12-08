@@ -1,10 +1,10 @@
 ﻿import type { Express, Request } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
-import path from 'node:path';
 import { z } from 'zod';
 import type { AppConfig } from '../config';
 import { clearCookie, parseCookies, setCookie } from '../cookies';
+import { InvalidFilePathError, resolvePrivatePath } from '../files';
 import { getRecordById, listAllRecords } from '../products';
 import {
   createSession,
@@ -183,11 +183,15 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
     const arquivo = product.arquivoConteudo ?? undefined;
     if (!arquivo) return res.status(404).json({ error: 'arquivo não disponível' });
 
-    // Files are served from server/content (not public) to enforce entitlement.
-    const root = path.join(process.cwd(), 'server', 'content');
-    const full = path.normalize(path.join(root, arquivo));
-    if (!full.startsWith(path.normalize(root + path.sep))) {
-      return res.status(400).json({ error: 'caminho inválido' });
+    // Files are resolved outside the public tree to enforce entitlement.
+    let full: string;
+    try {
+      full = resolvePrivatePath(arquivo, { uploadDir: deps.config.uploadDir });
+    } catch (error) {
+      if (error instanceof InvalidFilePathError) {
+        return res.status(400).json({ error: 'caminho inválido' });
+      }
+      throw error;
     }
     if (!fs.existsSync(full)) return res.status(404).json({ error: 'arquivo não encontrado no servidor' });
     return res.download(full);
