@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from './helpers/render-app';
 
@@ -29,9 +29,17 @@ const partial = {
     },
   ],
 };
+
+const paid = {
+  ...partial,
+  status: 'pago',
+  purchases: partial.purchases.map((p) => ({ ...p, status: 'pago' })),
+};
+
 const fetchMock = vi.fn(async (url: string) => {
   if (url === '/api/health') return { ok: true, json: async () => ({ ok: true, mode: 'demo' }) };
   if (url === '/api/orders/o1') return { ok: true, json: async () => partial };
+  if (url === '/api/orders/o2') return { ok: true, json: async () => paid };
   return { ok: false, json: async () => ({ error: 'not found' }) };
 });
 vi.stubGlobal('fetch', fetchMock);
@@ -56,5 +64,18 @@ describe('obrigado', () => {
     renderAt('/obrigado');
     expect(await screen.findByText(/funções na prática/i)).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/orders/o1', expect.anything());
+  });
+
+  it('limpa o carrinho quando o pedido está pago', async () => {
+    localStorage.setItem(
+      'loja:carrinho',
+      JSON.stringify({ version: 1, items: [{ productId: 'matematica-8ano-funcoes' }] }),
+    );
+    renderAt('/obrigado/o2');
+    expect(await screen.findByText(/tudo pronto para a sua aula/i)).toBeInTheDocument();
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem('loja:carrinho') ?? '{}');
+      expect(saved.items).toEqual([]);
+    });
   });
 });

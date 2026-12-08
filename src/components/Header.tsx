@@ -1,5 +1,10 @@
-import { Link } from 'react-router-dom';
+﻿import { Link, NavLink } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
+
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `rounded-full px-3 py-2 text-sm font-medium transition-colors ${
+    isActive ? 'bg-line/60 font-semibold text-ink' : 'text-muted hover:text-ink'
+  }`;
 
 export function Header() {
   const { count } = useCart();
@@ -14,16 +19,22 @@ export function Header() {
           </span>
         </Link>
 
-        <nav className="flex items-center gap-1 sm:gap-2">
-          <Link
-            to="/"
-            className="rounded-full px-3 py-2 text-sm font-medium text-muted transition-colors hover:text-ink"
-          >
+        <nav aria-label="Navegação principal" className="flex items-center gap-1 sm:gap-2">
+          <NavLink to="/" end className={navLinkClass}>
             Catálogo
-          </Link>
-          <Link
+          </NavLink>
+          <NavLink to="/membros" className={navLinkClass}>
+            Área de membros
+          </NavLink>
+          <NavLink
             to="/carrinho"
-            className="relative inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-terracotta hover:text-terracotta"
+            className={({ isActive }) =>
+              `relative inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
+                isActive
+                  ? 'border-terracotta text-terracotta'
+                  : 'border-line text-ink hover:border-terracotta hover:text-terracotta'
+              }`
+            }
             aria-label={`Carrinho, ${count} ${count === 1 ? 'item' : 'itens'}`}
           >
             Carrinho
@@ -33,7 +44,7 @@ export function Header() {
             >
               {count}
             </span>
-          </Link>
+          </NavLink>
         </nav>
       </div>
     </header>

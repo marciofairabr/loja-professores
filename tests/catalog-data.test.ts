@@ -10,7 +10,7 @@ describe('catálogo', () => {
 
   it('não tem texto com encoding quebrado', () => {
     const text = SEED_PRODUCTS.flatMap((p) => [p.nome, p.descricao, p.bncc ?? '', ...p.inclui]).join(' ');
-    expect(text).not.toMatch(/Ã|Â|â€/);
+    expect(text).not.toMatch(/Ã|Â|â€|\uFFFD|[\u0000-\u001F]/);
   });
 
   it('cobre os dois provedores', () => {

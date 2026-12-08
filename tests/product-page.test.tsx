@@ -20,11 +20,12 @@ describe('página de produto', () => {
     expect(screen.getByText(/o que está incluso/i)).toBeInTheDocument();
   });
 
-  it('adiciona ao carrinho', async () => {
+  it('adiciona ao carrinho e indica que já está no carrinho', async () => {
     renderAt('/produto/matematica-8ano-funcoes');
     fireEvent.click(await screen.findByRole('button', { name: /adicionar ao carrinho/i }));
     const saved = JSON.parse(localStorage.getItem('loja:carrinho') ?? '{}');
     expect(saved.items).toEqual([{ productId: 'matematica-8ano-funcoes' }]);
+    expect(screen.getByRole('link', { name: /ir para o carrinho/i })).toHaveAttribute('href', '/carrinho');
   });
 
   it('slug desconhecido cai em 404', async () => {

@@ -14,6 +14,7 @@ describe('consultas de catálogo', () => {
   it('busca sem acento e sem caixa', () => {
     expect(filterProducts(SEED_PRODUCTS, { q: 'TRIGONO' })).toHaveLength(1);
     expect(filterProducts(SEED_PRODUCTS, { q: 'redacao' })).toHaveLength(1);
+    expect(filterProducts(SEED_PRODUCTS, { q: 'EF08MA04' })).toHaveLength(1);
   });
 
   it('combina filtros', () => {

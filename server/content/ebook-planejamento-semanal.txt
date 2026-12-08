@@ -1,0 +1,14 @@
+﻿Guia de Boas-Vindas - Aula Pronta (Area de Membros)
+
+Obrigado pela sua compra.
+
+Este e um arquivo de exemplo para validar a entrega na area de membros.
+Substitua este arquivo pelo PDF/ebook real do produto em server/content.
+
+Produto: Ebook - Planejamento Semanal para Professores
+Formato: PDF (exemplo em TXT para demonstracao local)
+
+Conteudo sugerido:
+- Como organizar a semana letiva
+- Modelo de planejamento
+- Checklist de aula

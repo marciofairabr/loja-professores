@@ -69,4 +69,28 @@ describe('checkout', () => {
     );
     expect(localStorage.getItem('loja:ultimo-pedido')).toBe('o1');
   });
+
+  it('limpa o carrinho quando o pedido fica pago', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/health') return { ok: true, json: async () => ({ ok: true, mode: 'demo' }) };
+      if (url === '/api/orders') return { ok: true, json: async () => order };
+      if (url.includes('/api/demo/')) {
+        return {
+          ok: true,
+          json: async () => ({
+            ...order,
+            status: 'pago',
+            purchases: order.purchases.map((p) => ({ ...p, status: 'pago' })),
+          }),
+        };
+      }
+      return { ok: false, json: async () => ({ error: 'not found' }) };
+    });
+
+    renderCheckout();
+    fireEvent.click(await screen.findByRole('button', { name: /pagar etapa 1/i }));
+    expect(await screen.findByText(/tudo pago!/i)).toBeInTheDocument();
+    const saved = JSON.parse(localStorage.getItem('loja:carrinho') ?? '{}');
+    expect(saved.items).toEqual([]);
+  });
 });

@@ -4,8 +4,10 @@ import { FilterBar } from '../components/FilterBar';
 import { ProductCard } from '../components/ProductCard';
 import { useCatalog } from '../context/CatalogContext';
 import { filterProducts, sortProducts, type SortOption } from '../lib/catalog';
+import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 export function CatalogPage() {
+  useDocumentTitle();
   const [params] = useSearchParams();
   const { products, status, error, reload } = useCatalog();
   const materia = (params.get('materia') as Subject | null) ?? undefined;

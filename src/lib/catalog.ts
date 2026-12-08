@@ -42,7 +42,9 @@ export function filterProducts(
     if (filters.materia && product.materia !== filters.materia) return false;
     if (filters.ano && product.anoEscolar !== filters.ano) return false;
     if (query) {
-      const haystack = normalize(`${product.nome} ${product.descricao} ${SUBJECT_LABELS[product.materia]}`);
+      const haystack = normalize(
+        `${product.nome} ${product.descricao} ${SUBJECT_LABELS[product.materia]} ${YEAR_LABELS[product.anoEscolar]} ${product.bncc ?? ''} ${product.inclui.join(' ')}`,
+      );
       if (!haystack.includes(query)) return false;
     }
     return true;

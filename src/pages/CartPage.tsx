@@ -3,10 +3,12 @@ import { ProductCover } from '../components/ProductCover';
 import { useCart } from '../context/CartContext';
 import { buildCheckoutSteps, groupByProvider } from '../lib/checkout';
 import { formatBRL } from '../lib/money';
+import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 const PROVIDER_LABEL = { kiwify: 'Kiwify', hotmart: 'Hotmart' } as const;
 
 export function CartPage() {
+  useDocumentTitle('Carrinho');
   const { items, state, remove, subtotalCents } = useCart();
 
   if (items.length === 0) {

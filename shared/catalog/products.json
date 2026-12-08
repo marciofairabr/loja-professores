@@ -1,4 +1,4 @@
-﻿[
+[
     {
         "id": "ebook-planejamento-semanal",
         "slug": "ebook-planejamento-semanal",
@@ -39,7 +39,7 @@
             "Lista de exercícios com gabarito comentado",
             "Mapa mental de funções para imprimir"
         ],
-        "bncc": "EF08MA04 �\u001d Resolver e elaborar problemas com funções, analisando gráficos e tabelas.",
+        "bncc": "EF08MA04 — Resolver e elaborar problemas com funções, analisando gráficos e tabelas.",
         "precoCentavos": 3990,
         "precoDeCentavos": 5990,
         "provedor": "kiwify",
@@ -63,7 +63,7 @@
             "10 propostas de redação com critérios de correção",
             "Slides de aula sobre coesão e argumentação"
         ],
-        "bncc": "EF09LP03 �\u001d Produzir textos argumentativos, posicionando-se com dados e fatos.",
+        "bncc": "EF09LP03 — Produzir textos argumentativos, posicionando-se com dados e fatos.",
         "precoCentavos": 2990,
         "provedor": "hotmart",
         "plataformaProdutoId": "hotmart-portugues-9ano-redacao",
@@ -85,7 +85,7 @@
             "Roteiro de experimento de campo",
             "Avaliação diagnóstica com gabarito"
         ],
-        "bncc": "EF07CI07 �\u001d Caracterizar os principais ecossistemas brasileiros e sua biodiversidade.",
+        "bncc": "EF07CI07 — Caracterizar os principais ecossistemas brasileiros e sua biodiversidade.",
         "precoCentavos": 3490,
         "provedor": "kiwify",
         "plataformaProdutoId": "kiwify-ciencias-7ano-ecossistemas",
@@ -107,7 +107,7 @@
             "Mapas históricos comentados",
             "Atividades de análise de fonte com gabarito"
         ],
-        "bncc": "EF06HI09 �\u001d Comparar formas de organização política e social da Antiguidade.",
+        "bncc": "EF06HI09 — Comparar formas de organização política e social da Antiguidade.",
         "precoCentavos": 2790,
         "provedor": "hotmart",
         "plataformaProdutoId": "hotmart-historia-6ano-antiguidade",
@@ -129,7 +129,7 @@
             "Roteiro de debate em grupos",
             "Atividade avaliativa com rubrica"
         ],
-        "bncc": "EF09GE05 �\u001d Analisar a divisão internacional do trabalho e as cadeias globais de produção.",
+        "bncc": "EF09GE05 — Analisar a divisão internacional do trabalho e as cadeias globais de produção.",
         "precoCentavos": 3190,
         "provedor": "kiwify",
         "plataformaProdutoId": "kiwify-geografia-9ano-globalizacao",
@@ -151,7 +151,7 @@
             "Lista de exercícios com gabarito",
             "Plano de aula para 4 encontros"
         ],
-        "bncc": "EM13LGG403 �\u001d Usar o inglês para interagir em diferentes contextos e situações.",
+        "bncc": "EM13LGG403 — Usar o inglês para interagir em diferentes contextos e situações.",
         "precoCentavos": 3690,
         "provedor": "hotmart",
         "plataformaProdutoId": "hotmart-ingles-medio-verb-tenses",
@@ -173,7 +173,7 @@
             "Banco de 40 exercícios com gabarito",
             "Roteiro de recuperação paralela"
         ],
-        "bncc": "EM13MAT401 �\u001d Resolver problemas com razões trigonométricas e o ciclo trigonométrico.",
+        "bncc": "EM13MAT401 — Resolver problemas com razões trigonométricas e o ciclo trigonométrico.",
         "precoCentavos": 4290,
         "precoDeCentavos": 5490,
         "provedor": "kiwify",
@@ -197,7 +197,7 @@
             "Roteiros de produção em duplas",
             "Rubrica de avaliação simplificada"
         ],
-        "bncc": "EF07LP08 �\u001d Produzir textos de diferentes gêneros, considerando contexto e interlocutor.",
+        "bncc": "EF07LP08 — Produzir textos de diferentes gêneros, considerando contexto e interlocutor.",
         "precoCentavos": 3290,
         "provedor": "hotmart",
         "plataformaProdutoId": "hotmart-portugues-7ano-generos",

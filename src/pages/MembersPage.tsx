@@ -5,10 +5,12 @@ import { loadLastOrder } from '../lib/lastOrder';
 import { formatBRL } from '../lib/money';
 import { SUBJECT_LABELS, YEAR_LABELS } from '../lib/catalog';
 import { useCatalog } from '../context/CatalogContext';
+import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 type Mode = 'login' | 'activate';
 
 export function MembersPage() {
+  useDocumentTitle('Área de membros');
   const location = useLocation();
   const navigate = useNavigate();
   const { products: catalogProducts } = useCatalog();
@@ -94,12 +96,18 @@ export function MembersPage() {
     } finally {
       setMember(null);
       setProducts([]);
+      setError(null);
+      setNotice('Você saiu da área de membros.');
       setBusy(false);
     }
   }
 
   if (loading) {
-    return <main className="mx-auto max-w-5xl px-4 py-20 text-center text-muted sm:px-6">Carregando área de membros...</main>;
+    return (
+      <main className="mx-auto max-w-5xl px-4 py-20 text-center text-muted sm:px-6">
+        Carregando área de membros...
+      </main>
+    );
   }
 
   if (!member) {
@@ -108,18 +116,28 @@ export function MembersPage() {
         <div className="grid gap-8 lg:grid-cols-[1fr_420px]">
           <section className="rounded-3xl border border-line bg-white/70 p-8">
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-terracotta">Área de membros</p>
-            <h1 className="mt-3 font-display text-4xl font-semibold leading-tight text-ink">Seus infoprodutos e ebooks, em um só lugar.</h1>
+            <h1 className="mt-3 font-display text-4xl font-semibold leading-tight text-ink">
+              Seus infoprodutos e ebooks, em um só lugar.
+            </h1>
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">
               Quem comprou pela Kiwify ou Hotmart recebe acesso automático aqui após a confirmação do pagamento. No primeiro acesso, crie sua senha com o e-mail da compra.
             </p>
             <ul className="mt-6 space-y-3 text-sm text-ink">
-              <li className="flex gap-3"><span className="text-forest font-bold">✓</span>Download/liberação dos produtos comprados</li>
-              <li className="flex gap-3"><span className="text-forest font-bold">✓</span>Acesso por e-mail e senha</li>
-              <li className="flex gap-3"><span className="text-forest font-bold">✓</span>Funciona com compras confirmadas via webhook (Kiwify/Hotmart)</li>
+              <li className="flex gap-3">
+                <span className="font-bold text-forest">✓</span>Download/liberação dos produtos comprados
+              </li>
+              <li className="flex gap-3">
+                <span className="font-bold text-forest">✓</span>Acesso por e-mail e senha
+              </li>
+              <li className="flex gap-3">
+                <span className="font-bold text-forest">✓</span>Funciona com compras confirmadas via webhook (Kiwify/Hotmart)
+              </li>
             </ul>
             <div className="mt-8 rounded-2xl bg-paper p-4 text-sm text-muted">
               <p className="font-semibold text-ink">Dica (modo demo)</p>
-              <p className="mt-1">Faça uma compra de teste, clique em "Pagar (demo)" e depois use "Ativar acesso" com o mesmo e-mail e o código do pedido.</p>
+              <p className="mt-1">
+                Faça uma compra de teste, clique em "Pagar (demo)" e depois use "Primeiro acesso" com o mesmo e-mail e o código do pedido.
+              </p>
             </div>
           </section>
 
@@ -127,14 +145,22 @@ export function MembersPage() {
             <div className="flex gap-2 rounded-full bg-paper p-1 text-sm">
               <button
                 type="button"
-                onClick={() => setMode('login')}
+                onClick={() => {
+                  setMode('login');
+                  setError(null);
+                  setNotice(null);
+                }}
                 className={`flex-1 rounded-full px-4 py-2 font-semibold ${mode === 'login' ? 'bg-ink text-paper' : 'text-muted hover:text-ink'}`}
               >
                 Entrar
               </button>
               <button
                 type="button"
-                onClick={() => setMode('activate')}
+                onClick={() => {
+                  setMode('activate');
+                  setError(null);
+                  setNotice(null);
+                }}
                 className={`flex-1 rounded-full px-4 py-2 font-semibold ${mode === 'activate' ? 'bg-ink text-paper' : 'text-muted hover:text-ink'}`}
               >
                 Primeiro acesso
@@ -143,7 +169,9 @@ export function MembersPage() {
 
             <form className="mt-6 space-y-4" onSubmit={mode === 'login' ? onLogin : onActivate}>
               <div>
-                <label className="mb-1 block text-sm font-medium text-ink" htmlFor="email">E-mail da compra</label>
+                <label className="mb-1 block text-sm font-medium text-ink" htmlFor="email">
+                  E-mail da compra
+                </label>
                 <input
                   id="email"
                   type="email"
@@ -157,7 +185,9 @@ export function MembersPage() {
 
               {mode === 'activate' ? (
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-ink" htmlFor="orderId">Código do pedido</label>
+                  <label className="mb-1 block text-sm font-medium text-ink" htmlFor="orderId">
+                    Código do pedido
+                  </label>
                   <input
                     id="orderId"
                     type="text"
@@ -172,7 +202,9 @@ export function MembersPage() {
               ) : null}
 
               <div>
-                <label className="mb-1 block text-sm font-medium text-ink" htmlFor="password">{mode === 'activate' ? 'Crie uma senha' : 'Senha'}</label>
+                <label className="mb-1 block text-sm font-medium text-ink" htmlFor="password">
+                  {mode === 'activate' ? 'Crie uma senha' : 'Senha'}
+                </label>
                 <input
                   id="password"
                   type="password"
@@ -211,8 +243,12 @@ export function MembersPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-terracotta">Área de membros</p>
-          <h1 className="mt-3 font-display text-4xl font-semibold text-ink">Olá{member.name ? `, ${member.name.split(' ')[0]}` : ''}!</h1>
-          <p className="mt-2 text-muted">Aqui estão seus ebooks e infoprodutos liberados para este e-mail ({member.email}).</p>
+          <h1 className="mt-3 font-display text-4xl font-semibold text-ink">
+            Olá{member.name ? `, ${member.name.split(' ')[0]}` : ''}!
+          </h1>
+          <p className="mt-2 text-muted">
+            Aqui estão seus ebooks e infoprodutos liberados para este e-mail ({member.email}).
+          </p>
         </div>
         <button
           type="button"
@@ -229,8 +265,15 @@ export function MembersPage() {
       {products.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-line bg-white/60 p-10 text-center">
           <h2 className="font-display text-2xl font-semibold text-ink">Nenhum produto liberado ainda</h2>
-          <p className="mt-3 text-muted">Quando o pagamento for confirmado pela Kiwify/Hotmart, seus produtos aparecem aqui automaticamente.</p>
-          <Link to="/" className="mt-6 inline-flex rounded-full bg-ink px-6 py-3 text-sm font-semibold text-paper hover:bg-terracotta">Ver catálogo</Link>
+          <p className="mt-3 text-muted">
+            Quando o pagamento for confirmado pela Kiwify/Hotmart, seus produtos aparecem aqui automaticamente.
+          </p>
+          <Link
+            to="/"
+            className="mt-6 inline-flex rounded-full bg-ink px-6 py-3 text-sm font-semibold text-paper hover:bg-terracotta"
+          >
+            Ver catálogo
+          </Link>
         </div>
       ) : (
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -238,15 +281,18 @@ export function MembersPage() {
             const catalog = catalogProducts.find((p) => p.id === product.id);
             return (
               <article key={product.id} className="overflow-hidden rounded-2xl border border-line bg-white/80 shadow-sm">
-                <img src={product.imagem} alt={product.nome} className="aspect-[4/3] w-full object-cover bg-paper" loading="lazy" />
+                <img src={product.imagem} alt={product.nome} className="aspect-[4/3] w-full bg-paper object-cover" loading="lazy" />
                 <div className="p-5">
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-                    {(SUBJECT_LABELS as any)[product.materia] ?? product.materia} • {(YEAR_LABELS as any)[product.anoEscolar] ?? product.anoEscolar}
+                    {(SUBJECT_LABELS as Record<string, string>)[product.materia] ?? product.materia} •{' '}
+                    {(YEAR_LABELS as Record<string, string>)[product.anoEscolar] ?? product.anoEscolar}
                   </p>
                   <h2 className="mt-2 font-display text-xl font-semibold text-ink">{product.nome}</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-muted line-clamp-3">{product.descricao}</p>
+                  <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted">{product.descricao}</p>
                   <div className="mt-4 flex items-center justify-between gap-3">
-                    <span className="rounded-full bg-paper px-3 py-1 text-xs font-semibold text-muted">{product.formatoConteudo}</span>
+                    <span className="rounded-full bg-paper px-3 py-1 text-xs font-semibold text-muted">
+                      {product.formatoConteudo}
+                    </span>
                     {catalog ? <span className="text-sm text-muted">{formatBRL(catalog.precoCentavos)}</span> : null}
                   </div>
                   <div className="mt-5 flex gap-2">
