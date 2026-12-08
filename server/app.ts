@@ -50,7 +50,7 @@ export function createApp({ db, config }: AppDeps): Express {
 
   registerWebhookRoutes(app, { db, config });
   registerDemoRoutes(app, { db, config });
-  registerProductRoutes(app, { db });
+  registerProductRoutes(app, { db, config });
   registerUploadRoutes(app, { db, config });
   registerAdminRoutes(app, { db, config });
   registerMemberRoutes(app, { db, config });

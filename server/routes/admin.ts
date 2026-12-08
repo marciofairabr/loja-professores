@@ -1,7 +1,10 @@
 import express, { type Express, type Request, type Response } from 'express';
+import { existsSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import type { AppConfig } from '../config';
+import { InvalidFilePathError, resolvePrivatePath } from '../files';
+import { buildPreviewView, selectPreviewFile, verifyPreviewToken } from '../preview';
 import {
   ADMIN_COOKIE,
   createAdminSession,
@@ -100,6 +103,47 @@ export function registerAdminRoutes(app: Express, { db, config }: AdminDeps): vo
     const record = getRecordById(db, String(req.params.id));
     if (!record) return res.status(404).json({ error: 'produto não encontrado' });
     return res.json(record);
+  });
+
+  router.get('/products/:id/preview', (req: Request, res: Response) => {
+    const record = getRecordById(db, String(req.params.id));
+    if (!record) return res.status(404).json({ error: 'produto não encontrado' });
+    return res.json(
+      buildPreviewView(record, {
+        secret: config.previewSecret,
+        urlPrefix: '/api/admin/products',
+      }),
+    );
+  });
+
+  router.get('/products/:id/preview.pdf', (req: Request, res: Response) => {
+    const record = getRecordById(db, String(req.params.id));
+    if (!record) return res.status(404).json({ error: 'produto não encontrado' });
+    if (!verifyPreviewToken(record.id, String(req.query.t ?? ''), config.previewSecret)) {
+      return res.status(403).json({ error: 'prévia expirada; recarregue a página' });
+    }
+
+    const file = selectPreviewFile(record);
+    if (!file) return res.status(404).json({ error: 'prévia indisponível' });
+
+    let absolute: string;
+    try {
+      absolute = resolvePrivatePath(file, { uploadDir: config.uploadDir });
+    } catch (error) {
+      if (error instanceof InvalidFilePathError) {
+        return res.status(400).json({ error: 'caminho inválido' });
+      }
+      throw error;
+    }
+    if (!existsSync(absolute)) return res.status(404).json({ error: 'arquivo não encontrado' });
+
+    return res.sendFile(absolute, {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': 'inline',
+        'Cache-Control': 'no-store',
+      },
+    });
   });
 
   router.post('/products', (req: Request, res: Response) => {
