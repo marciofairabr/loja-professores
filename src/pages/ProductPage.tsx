@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ProductCover } from '../components/ProductCover';
+import { PreviewSection } from '../components/PreviewSection';
 import { useCart } from '../context/CartContext';
 import { useCatalog } from '../context/CatalogContext';
+import { getProductPreview } from '../lib/api';
 import { getProductBySlug, SUBJECT_LABELS, YEAR_LABELS } from '../lib/catalog';
 import { formatBRL } from '../lib/money';
+import { useDocumentTitle } from '../lib/useDocumentTitle';
+import type { ProductPreviewView } from '../../shared/types';
 import { NotFoundPage } from './NotFoundPage';
 
 export function ProductPage() {
@@ -13,11 +17,37 @@ export function ProductPage() {
   const product = slug ? getProductBySlug(products, slug) : undefined;
   const { add, state } = useCart();
   const [justAdded, setJustAdded] = useState(false);
+  const [preview, setPreview] = useState<ProductPreviewView | null>(null);
+
+  useDocumentTitle(product?.nome);
+
+  useEffect(() => {
+    if (!slug) return;
+    let active = true;
+    getProductPreview(slug)
+      .then((value) => {
+        if (active) setPreview(value);
+      })
+      .catch(() => {
+        // prévia é opcional; falha silenciosa mantém a página utilizável
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug]);
 
   if (status === 'carregando') {
     return (
-      <main className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <p className="text-muted">Carregando material…</p>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12" aria-label="Carregando material">
+        <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-14">
+          <div className="aspect-[4/5] w-full animate-pulse rounded-2xl border border-line bg-white/60" />
+          <div className="space-y-4">
+            <div className="h-4 w-40 animate-pulse rounded bg-line/70" />
+            <div className="h-10 w-3/4 animate-pulse rounded bg-line/70" />
+            <div className="h-24 w-full animate-pulse rounded bg-line/50" />
+            <div className="h-44 w-full animate-pulse rounded-2xl bg-white/60" />
+          </div>
+        </div>
       </main>
     );
   }
@@ -25,6 +55,8 @@ export function ProductPage() {
   if (!product) return <NotFoundPage />;
 
   const inCart = state.items.some((item) => item.productId === product.id);
+  const filledStars = Math.max(0, Math.min(5, Math.round(product.nota)));
+  const starsText = '★'.repeat(filledStars) + '☆'.repeat(5 - filledStars);
 
   function handleAdd() {
     add(product!.id);
@@ -49,16 +81,22 @@ export function ProductPage() {
           <ProductCover product={product} className="aspect-[4/5] w-full rounded-2xl object-cover shadow-md" />
           <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs text-muted">
             <div className="rounded-xl border border-line bg-white/60 px-2 py-3">
-              <p className="font-display text-lg font-semibold text-ink">PDF</p>
-              pronto para imprimir
+              <p className="font-display text-lg font-semibold text-ink">
+                {product.tipo === 'ebook' ? 'Ebook' : product.tipo === 'infoproduto' ? 'Digital' : 'PDF'}
+              </p>
+              {product.tipo === 'ebook' ? 'leitura prática' : 'pronto para imprimir'}
             </div>
             <div className="rounded-xl border border-line bg-white/60 px-2 py-3">
-              <p className="font-display text-lg font-semibold text-ink">Editável</p>
-              slides e planos
+              <p className="font-display text-lg font-semibold text-ink">
+                {product.formatoConteudo ? 'Formato' : 'Editável'}
+              </p>
+              {product.formatoConteudo ?? 'slides e planos'}
             </div>
             <div className="rounded-xl border border-line bg-white/60 px-2 py-3">
-              <p className="font-display text-lg font-semibold text-ink">BNCC</p>
-              alinhado
+              <p className="font-display text-lg font-semibold text-ink">
+                {product.bncc ? 'BNCC' : 'Prático'}
+              </p>
+              {product.bncc ? 'alinhado' : 'uso imediato'}
             </div>
           </div>
         </div>
@@ -71,15 +109,20 @@ export function ProductPage() {
             {product.nome}
           </h1>
 
-          <div className="mt-3 flex items-center gap-2 text-sm text-muted">
+          <div
+            className="mt-3 flex items-center gap-2 text-sm text-muted"
+            aria-label={`Nota ${product.nota.toFixed(1)} de 5 em ${product.avaliacoes} avaliações`}
+          >
             <span aria-hidden="true" className="text-terracotta">
-              ★★★★★
+              {starsText}
             </span>
             <span className="font-semibold text-ink">{product.nota.toFixed(1)}</span>
             <span>· {product.avaliacoes} avaliações de professores</span>
           </div>
 
           <p className="mt-5 text-lg leading-relaxed text-muted">{product.descricao}</p>
+
+          {preview ? <PreviewSection {...preview} /> : null}
 
           <section className="mt-8 rounded-2xl border border-line bg-white/60 p-6">
             <h2 className="font-display text-xl font-semibold text-ink">O que está incluso</h2>
@@ -120,23 +163,35 @@ export function ProductPage() {
             </div>
             <p className="mt-1 text-sm text-muted">Pagamento único. Acesso imediato após a confirmação.</p>
 
-            <button
-              type="button"
-              onClick={handleAdd}
-              className="mt-5 w-full rounded-full bg-ink px-6 py-3.5 text-base font-semibold text-paper transition-colors hover:bg-terracotta"
-            >
-              {justAdded ? 'Adicionado!' : inCart ? 'Adicionar novamente' : 'Adicionar ao carrinho'}
-            </button>
+            {inCart ? (
+              <Link
+                to="/carrinho"
+                className="mt-5 block w-full rounded-full bg-forest px-6 py-3.5 text-center text-base font-semibold text-white transition-colors hover:bg-forest/90"
+              >
+                {justAdded ? 'Adicionado! Ir para o carrinho' : 'Já está no carrinho — ir para o carrinho'}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={handleAdd}
+                className="mt-5 w-full rounded-full bg-ink px-6 py-3.5 text-base font-semibold text-paper transition-colors hover:bg-terracotta"
+              >
+                Adicionar ao carrinho
+              </button>
+            )}
+
             <p aria-live="polite" className="mt-2 min-h-5 text-center text-sm font-medium text-forest">
               {justAdded ? 'Material adicionado ao carrinho.' : ''}
             </p>
 
-            <Link
-              to="/carrinho"
-              className="mt-1 block text-center text-sm font-semibold text-terracotta hover:underline"
-            >
-              Ver carrinho
-            </Link>
+            {!inCart ? (
+              <Link
+                to="/carrinho"
+                className="mt-1 block text-center text-sm font-semibold text-terracotta hover:underline"
+              >
+                Ver carrinho
+              </Link>
+            ) : null}
           </div>
         </div>
       </div>

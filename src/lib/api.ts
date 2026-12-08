@@ -1,5 +1,5 @@
 ﻿import type { Product } from '../../shared/catalog/schema';
-import type { HealthView, OrderView } from '../../shared/types';
+import type { HealthView, OrderView, ProductPreviewView } from '../../shared/types';
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -13,7 +13,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     | null;
 
   if (!response.ok) {
-    throw new Error(data?.error ?? 'Nǜo foi poss��vel concluir a opera��ǜo');
+    throw new Error(data?.error ?? 'Não foi possível concluir a operação');
   }
 
   return data as T;
@@ -32,6 +32,10 @@ export function getOrder(id: string): Promise<OrderView> {
 
 export function getCatalog(): Promise<Product[]> {
   return request<Product[]>('/api/products');
+}
+
+export function getProductPreview(slug: string): Promise<ProductPreviewView> {
+  return request<ProductPreviewView>(`/api/products/${encodeURIComponent(slug)}/preview`);
 }
 
 export function demoPay(orderId: string, purchaseId: string): Promise<OrderView> {
