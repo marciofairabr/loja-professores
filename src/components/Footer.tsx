@@ -4,7 +4,7 @@ import { ConsentPreferencesButton } from './ConsentPreferencesButton';
 export function Footer() {
   return (
     <footer className="mt-20 border-t border-line bg-white/40">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-5">
         <div>
           <p className="font-display text-lg font-semibold text-ink">Aula Pronta</p>
           <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">
@@ -30,6 +30,27 @@ export function Footer() {
               </Link>
             </li>
           </ul>
+        </div>
+        <div className="text-sm text-muted sm:border-l sm:border-line sm:pl-6 lg:border-x lg:px-5">
+          <p className="mb-2 font-semibold text-ink">Site Seguro, blindado</p>
+          <div className="flex items-start gap-3">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="mt-0.5 h-7 w-7 shrink-0 text-forest"
+            >
+              <path d="M12 3l7 3v5c0 4.2-2.8 7.6-7 9-4.2-1.4-7-4.8-7-9V6l7-3z" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
+            <p className="leading-relaxed">
+              Compra protegida e dados criptografados do início ao fim.
+            </p>
+          </div>
         </div>
         <div className="text-sm text-muted">
           <p className="mb-2 font-semibold text-ink">Legal</p>
