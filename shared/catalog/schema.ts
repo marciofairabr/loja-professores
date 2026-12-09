@@ -51,9 +51,15 @@ const baseProductFields = {
 
 export const productDraftSchema = z.object(baseProductFields);
 
+export const productFileSchema = z.object({
+  caminho: z.string().min(1),
+  nome: z.string().min(1).max(200),
+});
+
 export const productRecordSchema = productDraftSchema.extend({
   arquivoConteudo: z.string().min(1).nullable().default(null),
   amostraConteudo: z.string().min(1).nullable().default(null),
+  arquivosConteudo: z.array(productFileSchema).max(50).default([]),
   criadoEm: z.string(),
   atualizadoEm: z.string(),
 });
@@ -112,8 +118,25 @@ export const productPublishedSchema = productDraftSchema.superRefine((product, c
 
 export type ProductDraft = z.infer<typeof productDraftSchema>;
 export type ProductRecord = z.infer<typeof productRecordSchema>;
+export type ProductFile = z.infer<typeof productFileSchema>;
 export type Product = z.infer<typeof productSchema>;
 export type ProductStatus = z.infer<typeof productStatusSchema>;
+
+export function productFiles(
+  record: Pick<ProductRecord, 'arquivoConteudo' | 'arquivosConteudo'>,
+): ProductFile[] {
+  const files = [...record.arquivosConteudo];
+  if (
+    record.arquivoConteudo &&
+    !files.some((file) => file.caminho === record.arquivoConteudo)
+  ) {
+    files.unshift({
+      caminho: record.arquivoConteudo,
+      nome: record.arquivoConteudo.split('/').pop() ?? 'arquivo',
+    });
+  }
+  return files;
+}
 
 export function deriveResumo(descricao: string): string {
   const clean = descricao.trim().replace(/\s+/g, ' ');
@@ -139,6 +162,7 @@ export const SEED_RECORDS: ProductRecord[] = z.array(productRecordSchema).parse(
       amostraConteudo: null,
       arquivoConteudo:
         typeof product.arquivoConteudo === 'string' ? product.arquivoConteudo : null,
+      arquivosConteudo: [],
       criadoEm: SEED_TIME,
       atualizadoEm: SEED_TIME,
     };
@@ -149,9 +173,10 @@ export function toPublicProduct(record: ProductRecord): Product {
   const draft = productDraftSchema.parse(record);
   return productSchema.parse({
     ...draft,
-    temArquivo: Boolean(record.arquivoConteudo),
+    temArquivo: productFiles(record).length > 0,
     temPreviewPdf: Boolean(
-      record.amostraConteudo || (record.previaArquivoCompleto && record.arquivoConteudo),
+      record.amostraConteudo ||
+        (record.previaArquivoCompleto && productFiles(record).length > 0),
     ),
   });
 }

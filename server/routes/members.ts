@@ -2,6 +2,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import { z } from 'zod';
+import { productFiles, type ProductRecord } from '../../shared/catalog/schema';
 import type { AppConfig } from '../config';
 import { clearCookie, parseCookies, setCookie } from '../cookies';
 import { InvalidFilePathError, resolvePrivatePath } from '../files';
@@ -44,6 +45,43 @@ function clearSessionCookie(res: any) {
 
 function memberPayload(member: { id: string; email: string; name: string | null }) {
   return { id: member.id, email: member.email, name: member.name };
+}
+
+function resolveFileSize(config: AppConfig, caminho: string): number | null {
+  try {
+    return fs.statSync(resolvePrivatePath(caminho, { uploadDir: config.uploadDir })).size;
+  } catch {
+    return null;
+  }
+}
+
+function sendProductFile(
+  deps: MemberDeps,
+  res: any,
+  product: ProductRecord,
+  index: number,
+): void {
+  const file = productFiles(product)[index];
+  if (!file) {
+    res.status(404).json({ error: 'arquivo não encontrado' });
+    return;
+  }
+
+  let full: string;
+  try {
+    full = resolvePrivatePath(file.caminho, { uploadDir: deps.config.uploadDir });
+  } catch (error) {
+    if (error instanceof InvalidFilePathError) {
+      res.status(400).json({ error: 'caminho inválido' });
+      return;
+    }
+    throw error;
+  }
+  if (!fs.existsSync(full)) {
+    res.status(404).json({ error: 'arquivo não encontrado no servidor' });
+    return;
+  }
+  res.download(full, file.nome);
 }
 
 const loginSchema = z.object({
@@ -138,7 +176,7 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
         anoEscolar: p.anoEscolar,
         tipo: p.tipo,
         formatoConteudo: p.formatoConteudo ?? 'PDF',
-        temArquivo: Boolean(p.arquivoConteudo),
+        temArquivo: productFiles(p).length > 0,
       }));
     return res.json({ member: memberPayload(member), products });
   });
@@ -155,8 +193,8 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
       .get(member.id, product.id) as { ok: number } | undefined;
     if (!entitled) return res.status(403).json({ error: 'você não tem acesso a este conteúdo' });
 
-    const arquivo = product.arquivoConteudo ?? undefined;
-    if (!arquivo) {
+    const files = productFiles(product);
+    if (files.length === 0) {
       return res.status(404).json({ error: 'arquivo do produto ainda não disponível. Em breve.' });
     }
 
@@ -164,7 +202,11 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
       productId: product.id,
       nome: product.nome,
       formato: product.formatoConteudo ?? 'Arquivo',
-      downloadUrl: `/api/members/download/${product.id}`,
+      arquivos: files.map((file, index) => ({
+        nome: file.nome,
+        tamanho: resolveFileSize(deps.config, file.caminho),
+        downloadUrl: `/api/members/download/${product.id}/${index}`,
+      })),
     });
   });
 
@@ -179,22 +221,31 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
       .prepare('SELECT 1 as ok FROM entitlements WHERE member_id = ? AND product_id = ? LIMIT 1')
       .get(member.id, product.id) as { ok: number } | undefined;
     if (!entitled) return res.status(403).json({ error: 'sem acesso' });
-
-    const arquivo = product.arquivoConteudo ?? undefined;
-    if (!arquivo) return res.status(404).json({ error: 'arquivo não disponível' });
-
-    // Files are resolved outside the public tree to enforce entitlement.
-    let full: string;
-    try {
-      full = resolvePrivatePath(arquivo, { uploadDir: deps.config.uploadDir });
-    } catch (error) {
-      if (error instanceof InvalidFilePathError) {
-        return res.status(400).json({ error: 'caminho inválido' });
-      }
-      throw error;
+    if (productFiles(product).length === 0) {
+      return res.status(404).json({ error: 'arquivo não disponível' });
     }
-    if (!fs.existsSync(full)) return res.status(404).json({ error: 'arquivo não encontrado no servidor' });
-    return res.download(full);
+
+    return sendProductFile(deps, res, product, 0);
+  });
+
+  app.get('/api/members/download/:productId/:index', (req, res) => {
+    const member = getSessionMember(deps.db, getSessionToken(req));
+    if (!member) return res.status(401).json({ error: 'não autenticado' });
+
+    const product = getRecordById(deps.db, req.params.productId);
+    if (!product) return res.status(404).json({ error: 'produto não encontrado' });
+
+    const entitled = deps.db
+      .prepare('SELECT 1 as ok FROM entitlements WHERE member_id = ? AND product_id = ? LIMIT 1')
+      .get(member.id, product.id) as { ok: number } | undefined;
+    if (!entitled) return res.status(403).json({ error: 'sem acesso' });
+
+    const index = Number(req.params.index);
+    if (!Number.isInteger(index) || index < 0) {
+      return res.status(400).json({ error: 'arquivo inválido' });
+    }
+
+    return sendProductFile(deps, res, product, index);
   });
 }
 

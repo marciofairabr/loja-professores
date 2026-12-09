@@ -1,12 +1,12 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import type { ProductRecord } from '../shared/catalog/schema';
+import { productFiles, type ProductRecord } from '../shared/catalog/schema';
 import type { ProductPreviewView } from '../shared/types';
 
 const TOKEN_TTL_MS = 5 * 60 * 1000;
 
 export function selectPreviewFile(record: ProductRecord): string | null {
   if (record.amostraConteudo) return record.amostraConteudo;
-  if (record.previaArquivoCompleto && record.arquivoConteudo) return record.arquivoConteudo;
+  if (record.previaArquivoCompleto) return productFiles(record)[0]?.caminho ?? null;
   return null;
 }
 

@@ -62,6 +62,15 @@ export const productInputSchema = productDraftSchema
   .extend({
     slug: slugSchema.optional(),
     arquivoConteudo: storedPathSchema.nullable().optional(),
+    arquivosConteudo: z
+      .array(
+        z.object({
+          caminho: storedPathSchema,
+          nome: z.string().trim().min(1).max(200),
+        }),
+      )
+      .max(50)
+      .optional(),
     amostraConteudo: storedPathSchema.nullable().optional(),
   });
 
@@ -94,6 +103,7 @@ const COLUMNS = [
   'status',
   'arquivo_conteudo',
   'amostra_conteudo',
+  'arquivos_conteudo_json',
   'criado_em',
   'atualizado_em',
 ] as const;
@@ -127,6 +137,7 @@ interface ProductRow {
   status: string;
   arquivo_conteudo: string | null;
   amostra_conteudo: string | null;
+  arquivos_conteudo_json: string;
   criado_em: string;
   atualizado_em: string;
 }
@@ -135,6 +146,22 @@ function parseStringArray(raw: string): string[] {
   try {
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseProductFiles(raw: string): { caminho: string; nome: string }[] {
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.flatMap((item) => {
+      if (item === null || typeof item !== 'object') return [];
+      const { caminho, nome } = item as { caminho?: unknown; nome?: unknown };
+      return typeof caminho === 'string' && typeof nome === 'string' && caminho && nome
+        ? [{ caminho, nome }]
+        : [];
+    });
   } catch {
     return [];
   }
@@ -168,6 +195,7 @@ function rowToRecord(row: ProductRow): ProductRecord {
     status: row.status,
     arquivoConteudo: row.arquivo_conteudo,
     amostraConteudo: row.amostra_conteudo,
+    arquivosConteudo: parseProductFiles(row.arquivos_conteudo_json),
     criadoEm: row.criado_em,
     atualizadoEm: row.atualizado_em,
   });
@@ -201,6 +229,7 @@ function toColumnValues(record: ProductRecord): Record<Column, string | number |
     status: record.status,
     arquivo_conteudo: record.arquivoConteudo,
     amostra_conteudo: record.amostraConteudo,
+    arquivos_conteudo_json: JSON.stringify(record.arquivosConteudo),
     criado_em: record.criadoEm,
     atualizado_em: record.atualizadoEm,
   };
@@ -309,6 +338,7 @@ export function createProductRecord(db: DatabaseSync, input: ProductInput): Prod
     status: 'rascunho',
     arquivoConteudo: parsed.arquivoConteudo ?? null,
     amostraConteudo: parsed.amostraConteudo ?? null,
+    arquivosConteudo: parsed.arquivosConteudo ?? [],
     criadoEm: now,
     atualizadoEm: now,
   });
@@ -344,6 +374,10 @@ export function updateProductRecord(
     status: existing.status,
     arquivoConteudo: parsed.arquivoConteudo === undefined ? existing.arquivoConteudo : parsed.arquivoConteudo,
     amostraConteudo: parsed.amostraConteudo === undefined ? existing.amostraConteudo : parsed.amostraConteudo,
+    arquivosConteudo:
+      parsed.arquivosConteudo === undefined
+        ? existing.arquivosConteudo
+        : parsed.arquivosConteudo,
     criadoEm: existing.criadoEm,
     atualizadoEm: new Date().toISOString(),
   });

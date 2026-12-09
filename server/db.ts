@@ -109,6 +109,7 @@ export function migrate(db: DatabaseSync): void {
       status TEXT NOT NULL DEFAULT 'rascunho',
       arquivo_conteudo TEXT,
       amostra_conteudo TEXT,
+      arquivos_conteudo_json TEXT NOT NULL DEFAULT '[]',
       criado_em TEXT NOT NULL,
       atualizado_em TEXT NOT NULL
     );
@@ -127,6 +128,20 @@ export function migrate(db: DatabaseSync): void {
       valor TEXT NOT NULL
     );
   `);
+
+  ensureColumn(db, 'products', 'arquivos_conteudo_json', "TEXT NOT NULL DEFAULT '[]'");
+}
+
+function ensureColumn(
+  db: DatabaseSync,
+  table: string,
+  column: string,
+  definition: string,
+): void {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (!columns.some((item) => item.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
 }
 
 export function withTransaction<T>(db: DatabaseSync, fn: () => T): T {

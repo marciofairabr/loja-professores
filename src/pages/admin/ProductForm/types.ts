@@ -1,4 +1,4 @@
-import type { ProductDraft } from '../../../../shared/catalog/schema';
+import type { ProductDraft, ProductFile } from '../../../../shared/catalog/schema';
 import type { ProductStatus } from '../../../../shared/types';
 import type { UploadKind, UploadResult } from '../../../lib/adminApi';
 
@@ -10,6 +10,7 @@ export interface FormIssue {
 export type FormValues = ProductDraft & {
   arquivoConteudo: string | null;
   amostraConteudo: string | null;
+  arquivosConteudo: ProductFile[];
 };
 
 export interface ProductFormApi {

@@ -25,47 +25,101 @@ export function ContentTab({ form }: TabProps) {
     }
   }
 
+  async function handlePdfs(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const selected = Array.from(input.files ?? []);
+    input.value = '';
+    if (selected.length === 0) return;
+
+    try {
+      const added: { caminho: string; nome: string }[] = [];
+      for (const file of selected) {
+        const result = await upload('pdfs', file);
+        added.push({ caminho: result.path, nome: result.name || file.name });
+      }
+      setField('arquivosConteudo', [...values.arquivosConteudo, ...added]);
+    } catch {
+      // erro exibido pelo formulário
+    }
+  }
+
+  function removeFile(index: number) {
+    setField(
+      'arquivosConteudo',
+      values.arquivosConteudo.filter((_, itemIndex) => itemIndex !== index),
+    );
+  }
+
   return (
     <div className="space-y-8">
       <section>
-        <h3 className="font-display text-lg font-semibold text-ink">PDF do material</h3>
+        <h3 className="font-display text-lg font-semibold text-ink">Arquivos do material</h3>
         <p className="mt-1 text-sm text-muted">
-          Arquivo completo entregue na área de membros. Fica privado e só é liberado para quem comprou.
+          Envie um ou mais PDFs. Todos ficam privados e são liberados juntos para quem comprou, na
+          área de membros.
         </p>
-        {errors.arquivoConteudo ? (
-          <p className="mt-2 text-sm text-red-600">{errors.arquivoConteudo}</p>
+        {errors.arquivosConteudo ? (
+          <p className="mt-2 text-sm text-red-600">{errors.arquivosConteudo}</p>
         ) : null}
 
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <label
-            htmlFor="field-arquivoConteudo"
+            htmlFor="field-arquivosConteudo"
             className="inline-flex cursor-pointer rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink hover:border-terracotta hover:text-terracotta"
           >
-            {uploading === 'pdfs' ? 'Enviando…' : 'Enviar PDF do material'}
+            {uploading === 'pdfs' ? 'Enviando…' : 'Enviar PDFs do material'}
           </label>
           <input
-            id="field-arquivoConteudo"
+            id="field-arquivosConteudo"
             type="file"
             accept="application/pdf"
-            onChange={(event) => void handlePdf(event, 'pdfs', 'arquivoConteudo')}
+            multiple
+            onChange={(event) => void handlePdfs(event)}
             className="sr-only"
           />
-          {values.arquivoConteudo ? (
-            <span className="flex items-center gap-2 text-sm text-muted">
-              <span className="max-w-[18rem] truncate">{fileName(values.arquivoConteudo)}</span>
-              <button
-                type="button"
-                onClick={() => setField('arquivoConteudo', null)}
-                className="text-sm font-semibold text-red-600 hover:underline"
-              >
-                Remover
-              </button>
-            </span>
-          ) : (
-            <span className="text-sm text-muted">Nenhum PDF enviado.</span>
-          )}
+          <span className="text-sm text-muted">
+            {values.arquivosConteudo.length === 0 && !values.arquivoConteudo
+              ? 'Nenhum PDF enviado.'
+              : `${values.arquivosConteudo.length + (values.arquivoConteudo ? 1 : 0)} arquivo(s) no material.`}
+          </span>
         </div>
-        <p className="mt-2 text-xs text-muted">PDF até 60 MB.</p>
+        <p className="mt-2 text-xs text-muted">PDF até 60 MB por arquivo.</p>
+
+        {values.arquivoConteudo || values.arquivosConteudo.length > 0 ? (
+          <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-white/60">
+            {values.arquivoConteudo ? (
+              <li className="flex items-center justify-between gap-3 px-4 py-3">
+                <span className="min-w-0 truncate text-sm text-ink" title={fileName(values.arquivoConteudo)}>
+                  {fileName(values.arquivoConteudo)}
+                  <span className="ml-2 rounded-full bg-paper px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    arquivo antigo
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setField('arquivoConteudo', null)}
+                  className="shrink-0 text-sm font-semibold text-red-600 hover:underline"
+                >
+                  Remover
+                </button>
+              </li>
+            ) : null}
+            {values.arquivosConteudo.map((file, index) => (
+              <li key={`${file.caminho}-${index}`} className="flex items-center justify-between gap-3 px-4 py-3">
+                <span className="min-w-0 truncate text-sm text-ink" title={file.nome}>
+                  {file.nome}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => removeFile(index)}
+                  className="shrink-0 text-sm font-semibold text-red-600 hover:underline"
+                >
+                  Remover
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </section>
 
       <section className="border-t border-line pt-6">

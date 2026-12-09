@@ -65,7 +65,7 @@ mais; o servidor recusa subir em modo live sem essa senha.
 O que o painel permite:
 
 - criar e editar materiais, com rascunho mínimo (nome, matéria e ano);
-- enviar capa, imagens da galeria, PDF completo e PDF de amostra;
+- enviar capa, imagens da galeria, vários PDFs do material e PDF de amostra;
 - montar a prévia do ebook (resumo, galeria e primeiras páginas do PDF);
 - publicar, despublicar, arquivar e excluir materiais;
 - acompanhar preço, plataforma de pagamento, ID do produto e URL de checkout;
@@ -92,7 +92,23 @@ Os arquivos ficam em `UPLOAD_DIR` (padrão `./server/data/uploads`), organizados
 
 Capas e imagens da galeria são servidas publicamente em `/uploads/capas` e `/uploads/galeria`.
 PDFs completos e amostras ficam fora do diretório público: o download passa por
-`/api/members/download/:id` (com entitlement) ou pela prévia assinada.
+`/api/members/download/:id/:indice` (com entitlement) ou pela prévia assinada.
+
+Cada material aceita até 50 arquivos de conteúdo. O primeiro arquivo da lista continua acessível pelo
+endpoint antigo `/api/members/download/:id`, para não quebrar links já emitidos.
+
+## Downloads na área de membros
+
+Ao clicar em **Baixar / Acessar**, o comprador vê a lista de arquivos daquele material com nome e
+tamanho. Ele pode:
+
+- escolher uma pasta do computador e salvar todos os arquivos de uma vez (File System Access API,
+  disponível em navegadores Chromium);
+- baixar um ZIP com todos os arquivos, quando o navegador não oferece seleção de pasta;
+- baixar cada arquivo individualmente.
+
+O botão só aparece para materiais com pelo menos um arquivo. As permissões de acesso continuam sendo
+validadas no servidor em cada download.
 
 ## Prévia do ebook
 

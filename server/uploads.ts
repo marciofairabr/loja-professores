@@ -18,6 +18,7 @@ export interface UploadResult {
   url: string | null;
   bytes: number;
   mime: string;
+  name: string;
 }
 
 export class UploadRejectedError extends Error {
@@ -74,11 +75,13 @@ export function storeUpload({
   kind,
   tmpPath,
   size,
+  originalName,
   config,
 }: {
   kind: UploadKind;
   tmpPath: string;
   size: number;
+  originalName?: string;
   config: AppConfig;
 }): UploadResult {
   const sniffed = sniffUpload(tmpPath);
@@ -104,7 +107,20 @@ export function storeUpload({
     url: isImage ? `/uploads/${kind}/${fileName}` : null,
     bytes: size,
     mime: sniffed.mime,
+    name: displayName(originalName, sniffed.ext),
   };
+}
+
+export function displayName(value: string | undefined, ext: string): string {
+  const base = (value ?? '').split(/[\\/]/).pop() ?? '';
+  const cleaned = base
+    .replace(/\.[A-Za-z0-9]{1,8}$/, '')
+    .replace(/[\u0000-\u001f<>:"|?*]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120)
+    .trim();
+  return `${cleaned || 'arquivo'}.${ext}`;
 }
 
 function handleUploadError(res: Response, error: unknown): void {
@@ -159,6 +175,7 @@ export function registerUploadRoutes(
             kind: kind as UploadKind,
             tmpPath: file.path,
             size: file.size,
+            originalName: file.originalname,
             config,
           });
           return res.status(201).json(result);

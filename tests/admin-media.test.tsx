@@ -50,8 +50,43 @@ describe('abas de mídia do formulário', () => {
     );
   });
 
-  it('avisa quando usa o PDF completo na prévia', async () => {
+  it('envia vários PDFs e lista os arquivos do material', async () => {
+    let uploads = 0;
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/admin/products/p1') {
+        return json({ ...SEED_RECORDS[0], arquivoConteudo: null, arquivosConteudo: [] });
+      }
+      if (url === '/api/admin/uploads?kind=pdfs') {
+        uploads += 1;
+        return json({
+          path: `uploads/pdfs/${uploads}.pdf`,
+          url: null,
+          bytes: 10,
+          mime: 'application/pdf',
+          name: `material-${uploads}.pdf`,
+        });
+      }
+      return json({ ok: true, mode: 'demo' });
+    });
+
     renderApp({ path: '/admin/produtos/p1' });
+    fireEvent.click(await screen.findByRole('tab', { name: /conteúdo/i }));
+
+    const files = [
+      new File(['%PDF-1.4'], 'material-1.pdf', { type: 'application/pdf' }),
+      new File(['%PDF-1.4'], 'material-2.pdf', { type: 'application/pdf' }),
+    ];
+    fireEvent.change(screen.getByLabelText(/enviar pdfs do material/i), {
+      target: { files },
+    });
+
+    expect(await screen.findByText('material-1.pdf')).toBeInTheDocument();
+    expect(await screen.findByText('material-2.pdf')).toBeInTheDocument();
+    expect(screen.getByText(/2 arquivo\(s\) no material/i)).toBeInTheDocument();
+    expect(uploads).toBe(2);
+  });
+
+  it('avisa quando usa o PDF completo na prévia', async () => {    renderApp({ path: '/admin/produtos/p1' });
     fireEvent.click(await screen.findByRole('tab', { name: /conteúdo/i }));
     fireEvent.click(screen.getByLabelText(/usar o pdf completo na prévia/i));
 

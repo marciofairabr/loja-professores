@@ -76,6 +76,19 @@ export interface LibraryProduct {
   temArquivo: boolean;
 }
 
+export interface MemberFile {
+  nome: string;
+  tamanho: number | null;
+  downloadUrl: string;
+}
+
+export interface MemberContent {
+  productId: string;
+  nome: string;
+  formato: string;
+  arquivos: MemberFile[];
+}
+
 export function memberMe(): Promise<{ member: Member }> {
   return request('/api/members/me');
 }
@@ -96,6 +109,6 @@ export function memberLibrary(): Promise<{ member: Member; products: LibraryProd
   return request('/api/members/library');
 }
 
-export function memberContent(productId: string): Promise<{ productId: string; nome: string; formato: string; downloadUrl: string }> {
+export function memberContent(productId: string): Promise<MemberContent> {
   return request(`/api/members/content/${productId}`);
 }

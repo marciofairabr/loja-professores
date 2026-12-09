@@ -6,6 +6,7 @@ import { formatBRL } from '../lib/money';
 import { SUBJECT_LABELS, YEAR_LABELS } from '../lib/catalog';
 import { useCatalog } from '../context/CatalogContext';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
+import { MemberDownloadDialog } from '../components/MemberDownloadDialog';
 
 type Mode = 'login' | 'activate';
 
@@ -24,6 +25,7 @@ export function MembersPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [downloadProduct, setDownloadProduct] = useState<LibraryProduct | null>(null);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -297,12 +299,13 @@ export function MembersPage() {
                   </div>
                   <div className="mt-5 flex gap-2">
                     {product.temArquivo ? (
-                      <a
-                        href={`/api/members/download/${product.id}`}
+                      <button
+                        type="button"
+                        onClick={() => setDownloadProduct(product)}
                         className="inline-flex flex-1 items-center justify-center rounded-full bg-terracotta px-4 py-2.5 text-sm font-semibold text-white hover:bg-terracotta-dark"
                       >
                         Baixar / Acessar
-                      </a>
+                      </button>
                     ) : (
                       <button
                         type="button"
@@ -326,6 +329,13 @@ export function MembersPage() {
           })}
         </div>
       )}
+
+      {downloadProduct ? (
+        <MemberDownloadDialog
+          product={downloadProduct}
+          onClose={() => setDownloadProduct(null)}
+        />
+      ) : null}
     </main>
   );
 }

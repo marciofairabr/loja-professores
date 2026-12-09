@@ -46,6 +46,7 @@ const EMPTY_DRAFT: FormValues = {
   status: 'rascunho',
   arquivoConteudo: null,
   amostraConteudo: null,
+  arquivosConteudo: [],
 };
 
 function recordToDraft(record: ProductRecord): FormValues {
@@ -54,6 +55,7 @@ function recordToDraft(record: ProductRecord): FormValues {
     ...rest,
     arquivoConteudo: rest.arquivoConteudo ?? null,
     amostraConteudo: rest.amostraConteudo ?? null,
+    arquivosConteudo: rest.arquivosConteudo ?? [],
   };
 }
 

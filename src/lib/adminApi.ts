@@ -1,4 +1,4 @@
-import type { ProductDraft, ProductRecord } from '../../shared/catalog/schema';
+import type { ProductDraft, ProductFile, ProductRecord } from '../../shared/catalog/schema';
 import type { ProductPreviewView, TrackingSettings } from '../../shared/types';
 
 export interface AdminIssue {
@@ -13,12 +13,14 @@ export interface UploadResult {
   url: string | null;
   bytes: number;
   mime: string;
+  name: string;
 }
 
 export type AdminProductInput = Omit<ProductDraft, 'id' | 'slug' | 'status'> & {
   slug?: string;
   arquivoConteudo?: string | null;
   amostraConteudo?: string | null;
+  arquivosConteudo?: ProductFile[];
 };
 
 export class AdminApiError extends Error {
