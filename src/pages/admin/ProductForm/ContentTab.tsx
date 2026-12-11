@@ -43,6 +43,24 @@ export function ContentTab({ form }: TabProps) {
     }
   }
 
+  async function handleMedias(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const selected = Array.from(input.files ?? []);
+    input.value = '';
+    if (selected.length === 0) return;
+
+    try {
+      const added: { caminho: string; nome: string }[] = [];
+      for (const file of selected) {
+        const result = await upload('midias', file);
+        added.push({ caminho: result.path, nome: result.name || file.name });
+      }
+      setField('arquivosConteudo', [...values.arquivosConteudo, ...added]);
+    } catch {
+      // erro exibido pelo formulário
+    }
+  }
+
   function removeFile(index: number) {
     setField(
       'arquivosConteudo',
@@ -55,8 +73,8 @@ export function ContentTab({ form }: TabProps) {
       <section>
         <h3 className="font-display text-lg font-semibold text-ink">Arquivos do material</h3>
         <p className="mt-1 text-sm text-muted">
-          Envie um ou mais PDFs. Todos ficam privados e são liberados juntos para quem comprou, na
-          área de membros.
+          Envie PDFs, vídeos, documentos ou planilhas. Todos ficam privados e são liberados juntos
+          para quem comprou, na área de membros.
         </p>
         {errors.arquivosConteudo ? (
           <p className="mt-2 text-sm text-red-600">{errors.arquivosConteudo}</p>
@@ -120,6 +138,31 @@ export function ContentTab({ form }: TabProps) {
             ))}
           </ul>
         ) : null}
+
+        <div className="mt-5 border-t border-line pt-5">
+          <p className="text-sm font-semibold text-ink">Vídeos, documentos e planilhas</p>
+          <p className="mt-1 text-sm text-muted">
+            Envie vídeos (MP4, WebM), documentos (DOC, DOCX, ODT) ou planilhas (XLS, XLSX, ODS, CSV).
+            Eles aparecem na área de membros com visualizador próprio.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <label
+              htmlFor="field-midias"
+              className="inline-flex cursor-pointer rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink hover:border-terracotta hover:text-terracotta"
+            >
+              {uploading === 'midias' ? 'Enviando…' : 'Enviar vídeos, documentos ou planilhas'}
+            </label>
+            <input
+              id="field-midias"
+              type="file"
+              accept=".mp4,.m4v,.mov,.webm,.ogv,.ogg,.avi,.doc,.docx,.odt,.xls,.xlsx,.ods,.csv,.txt,.md"
+              multiple
+              onChange={(event) => void handleMedias(event)}
+              className="sr-only"
+            />
+            <span className="text-sm text-muted">Até 300 MB por arquivo.</span>
+          </div>
+        </div>
       </section>
 
       <section className="border-t border-line pt-6">

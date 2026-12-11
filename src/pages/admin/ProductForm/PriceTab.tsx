@@ -1,4 +1,4 @@
-import type { ProductDraft } from '../../../../shared/catalog/schema';
+﻿import type { ProductDraft } from '../../../../shared/catalog/schema';
 import { formatBRL } from '../../../lib/money';
 import type { TabProps } from './types';
 
@@ -63,6 +63,7 @@ export function PriceTab({ form }: TabProps) {
             <option value="">Escolha…</option>
             <option value="kiwify">Kiwify</option>
             <option value="hotmart">Hotmart</option>
+            <option value="testenovoprovedor">Teste Novo Provedor</option>
           </select>
         </Field>
 
@@ -90,6 +91,28 @@ export function PriceTab({ form }: TabProps) {
             className={inputClass}
             placeholder="https://pay.kiwify.com.br/..."
           />
+        </Field>
+
+        <Field
+          label="Liberação na área de membros"
+          htmlFor="field-modoLiberacao"
+          error={errors.modoLiberacao}
+          className="sm:col-span-2"
+        >
+          <select
+            id="field-modoLiberacao"
+            value={values.modoLiberacao}
+            onChange={(event) =>
+              setField('modoLiberacao', event.target.value as ProductDraft['modoLiberacao'])
+            }
+            className={inputClass}
+          >
+            <option value="apos_7_dias">Vincular no ato da compra e liberar acesso total após 7 dias (padrão)</option>
+            <option value="imediato">Liberar acesso total imediatamente no ato da compra</option>
+          </select>
+          <p className="mt-1 text-xs text-muted">
+            “Parcial/total” pode ser controlado pelo admin: mantenha “após 7 dias” para liberar só alguns módulos manualmente antes do prazo.
+          </p>
         </Field>
       </div>
     </div>

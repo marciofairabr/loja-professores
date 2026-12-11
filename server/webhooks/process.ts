@@ -79,11 +79,24 @@ function grantAccessForPaidPurchase(db: DatabaseSync, purchase: PurchaseRow, eve
   if (!buyerEmail) return;
   const item = getPurchaseItems(purchase);
   const member = upsertMemberFromPurchase(db, { email: buyerEmail, name: event.buyerName ?? null, now });
+
+  const product = findRecordByPlatformProductId(db, item.plataformaProdutoId)
+    ?? findRecordByPlatformProductId(db, item.productId);
+  // fallback: local lookup by productId
+  const productRow = db.prepare('SELECT modo_liberacao FROM products WHERE id = ?').get(item.productId) as
+    | { modo_liberacao: string | null }
+    | undefined;
+  const modo = (product?.modoLiberacao ?? (productRow?.modo_liberacao as any) ?? 'apos_7_dias') as 'imediato' | 'apos_7_dias';
+  const status = modo === 'imediato' ? 'liberado' : 'pendente';
+  const releaseAt = modo === 'imediato' ? now.toISOString() : new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+
   grantEntitlement(db, {
     memberId: member.id,
     productId: item.productId,
     orderId: purchase.order_id,
     purchaseId: purchase.id,
+    status,
+    releaseAt,
     now,
   });
 }

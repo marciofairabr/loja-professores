@@ -1,4 +1,4 @@
-export type PaymentMode = 'demo' | 'live';
+﻿export type PaymentMode = 'demo' | 'live';
 
 export interface AppConfig {
   port: number;
@@ -15,6 +15,7 @@ export interface AppConfig {
   uploadDir: string;
   maxImageMb: number;
   maxPdfMb: number;
+  maxMediaMb: number;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
@@ -35,11 +36,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     uploadDir: env.UPLOAD_DIR ?? './server/data/uploads',
     maxImageMb: Number(env.MAX_IMAGE_MB ?? 5),
     maxPdfMb: Number(env.MAX_PDF_MB ?? 60),
+    maxMediaMb: Number(env.MAX_MEDIA_MB ?? 300),
   };
-
-  if (paymentMode === 'live' && (!config.kiwifyWebhookSecret || !config.hotmartHottok)) {
-    throw new Error('PAYMENT_MODE=live exige KIWIFY_WEBHOOK_SECRET e HOTMART_HOTTOK configurados');
-  }
 
   if (paymentMode === 'live' && config.adminPassword.length < 12) {
     throw new Error('PAYMENT_MODE=live exige ADMIN_PASSWORD com pelo menos 12 caracteres');
@@ -47,3 +45,4 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
 
   return config;
 }
+

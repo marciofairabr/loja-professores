@@ -1,4 +1,4 @@
-import express, { type Express, type Request, type Response } from 'express';
+﻿import express, { type Express, type Request, type Response } from 'express';
 import { existsSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
@@ -17,6 +17,15 @@ import {
 } from '../adminAuth';
 import { clearCookie, setCookie } from '../cookies';
 import { withTransaction } from '../db';
+import {
+  grantManualEntitlement,
+  listMemberEntitlements,
+  listMembersWithStats,
+  normalizeEmail,
+  releaseEntitlementNow,
+  revokeEntitlement,
+  upsertMemberFromPurchase,
+} from '../members';
 import {
   PublishValidationError,
   ProductInUseError,
@@ -37,6 +46,12 @@ import {
   saveTrackingSettings,
   trackingInputSchema,
 } from '../tracking';
+import {
+  getPaymentProvidersSettings,
+  publicPaymentProvidersSettings,
+  savePaymentProvidersSettings,
+  type PaymentProviderId,
+} from '../paymentProviders';
 
 interface AdminDeps {
   db: DatabaseSync;
@@ -49,6 +64,28 @@ const loginSchema = z.object({
 
 const createProductSchema = productInputSchema.extend({
   publicar: z.boolean().optional(),
+});
+
+const grantSchema = z
+  .object({
+    email: z.string().trim().email().optional(),
+    memberId: z.string().min(1).optional(),
+    productId: z.string().min(1),
+    releaseNow: z.boolean().optional(),
+    releaseInDays: z.number().int().min(0).max(365).optional(),
+  })
+  .refine((value) => Boolean(value.email || value.memberId), {
+    message: 'informe o e-mail ou o membro',
+  });
+
+const revokeSchema = z.object({
+  memberId: z.string().min(1),
+  productId: z.string().min(1),
+});
+
+const releaseSchema = z.object({
+  memberId: z.string().min(1),
+  productId: z.string().min(1),
 });
 
 export function registerAdminRoutes(app: Express, { db, config }: AdminDeps): void {
@@ -104,6 +141,39 @@ export function registerAdminRoutes(app: Express, { db, config }: AdminDeps): vo
     res.json(listAllRecords(db));
   });
 
+  router.get('/payment-providers', (_req: Request, res: Response) => {
+    const settings = getPaymentProvidersSettings(db, config);
+    return res.json(publicPaymentProvidersSettings(settings));
+  });
+
+  router.put('/payment-providers', (req: Request, res: Response) => {
+    const schema = z.object({
+      checkoutRefParam: z.string().trim().min(1).max(40).default('ref'),
+      providers: z.array(
+        z.object({
+          id: z.enum(['kiwify', 'hotmart', 'testenovoprovedor']),
+          nome: z.string().trim().min(1).max(60),
+          ativo: z.boolean(),
+          secret: z.string().trim().max(500).optional().default(''),
+        }),
+      ).min(1),
+    });
+    const parsed = schema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'dados inválidos', issues: parsed.error.issues });
+    }
+    const existing = getPaymentProvidersSettings(db, config);
+    const saved = savePaymentProvidersSettings(db, {
+      checkoutRefParam: parsed.data.checkoutRefParam,
+      providers: parsed.data.providers.map((p) => ({
+        id: p.id as PaymentProviderId,
+        nome: p.nome,
+        ativo: p.ativo,
+        secret: p.secret ?? '',
+      })),
+    }, existing);
+    return res.json(publicPaymentProvidersSettings(saved));
+  });
   router.get('/tracking', (_req: Request, res: Response) => {
     res.json(getTrackingSettings(db));
   });
@@ -226,6 +296,121 @@ export function registerAdminRoutes(app: Express, { db, config }: AdminDeps): vo
     }
   });
 
+  router.get('/overview', (_req: Request, res: Response) => {
+    const members = listMembersWithStats(db).map((member) => ({
+      id: member.id,
+      email: member.email,
+      name: member.name,
+      createdAt: member.created_at,
+      updatedAt: member.updated_at,
+      entitlementsCount: Number(member.entitlements_count ?? 0),
+    }));
+
+    const orders = (
+      db
+        .prepare(
+          `SELECT o.id, o.status, o.buyer_name, o.buyer_email, o.total_cents, o.created_at, o.updated_at,
+                  (SELECT COUNT(*) FROM purchases p WHERE p.order_id = o.id) AS purchases_count,
+                  (SELECT COUNT(*) FROM purchases p WHERE p.order_id = o.id AND p.status = 'pago') AS paid_count
+             FROM orders o
+            ORDER BY o.created_at DESC
+            LIMIT 200`,
+        )
+        .all() as Array<{
+        id: string;
+        status: string;
+        buyer_name: string | null;
+        buyer_email: string | null;
+        total_cents: number;
+        created_at: string;
+        updated_at: string;
+        purchases_count: number;
+        paid_count: number;
+      }>
+    ).map((order) => ({
+      id: order.id,
+      status: order.status,
+      buyerName: order.buyer_name,
+      buyerEmail: order.buyer_email,
+      totalCents: order.total_cents,
+      createdAt: order.created_at,
+      updatedAt: order.updated_at,
+      purchasesCount: Number(order.purchases_count ?? 0),
+      paidCount: Number(order.paid_count ?? 0),
+    }));
+
+    const products = listAllRecords(db).map((product) => ({
+      id: product.id,
+      nome: product.nome,
+      tipo: product.tipo,
+      status: product.status,
+      precoCentavos: product.precoCentavos,
+    }));
+
+    return res.json({ members, orders, products });
+  });
+
+  router.get('/members/:id/entitlements', (req: Request, res: Response) => {
+    const memberId = String(req.params.id);
+    const entitlements = listMemberEntitlements(db, memberId).map((entitlement) => ({
+      ...entitlement,
+      productName: getRecordById(db, entitlement.product_id)?.nome ?? entitlement.product_id,
+    }));
+    return res.json({ entitlements });
+  });
+
+  router.post('/entitlements/grant', (req: Request, res: Response) => {
+    const parsed = grantSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'dados inválidos', issues: parsed.error.issues });
+    }
+
+    const product = getRecordById(db, parsed.data.productId);
+    if (!product) return res.status(404).json({ error: 'produto não encontrado' });
+
+    let memberId = parsed.data.memberId ?? null;
+    if (!memberId && parsed.data.email) {
+      memberId = upsertMemberFromPurchase(db, {
+        email: normalizeEmail(parsed.data.email),
+        name: null,
+      }).id;
+    }
+    if (!memberId) return res.status(400).json({ error: 'membro inválido' });
+
+    const now = new Date();
+    const releaseNow = parsed.data.releaseNow ?? true;
+    const releaseAt = !releaseNow
+      ? new Date(now.getTime() + (parsed.data.releaseInDays ?? 7) * 24 * 60 * 60 * 1000).toISOString()
+      : now.toISOString();
+
+    const result = grantManualEntitlement(db, {
+      memberId,
+      productId: product.id,
+      releaseNow,
+      releaseAt,
+      now,
+    });
+    return res.status(201).json({ ok: true, ...result, memberId, productId: product.id });
+  });
+
+  router.post('/entitlements/release', (req: Request, res: Response) => {
+    const parsed = releaseSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'dados inválidos', issues: parsed.error.issues });
+    }
+    const released = releaseEntitlementNow(db, parsed.data.memberId, parsed.data.productId);
+    return res.json({ ok: true, released });
+  });
+
+  router.post('/entitlements/revoke', (req: Request, res: Response) => {
+    const parsed = revokeSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'dados inválidos', issues: parsed.error.issues });
+    }
+    const revoked = revokeEntitlement(db, parsed.data.memberId, parsed.data.productId);
+    return res.json({ ok: true, revoked });
+  });
+
   app.use('/api/admin', router);
 }
 
@@ -244,3 +429,6 @@ function sendDomainError(res: Response, error: unknown): Response {
   }
   throw error;
 }
+
+
+

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   productDraftSchema,
   productPublishedSchema,
@@ -43,6 +43,7 @@ const EMPTY_DRAFT: FormValues = {
   paginasPreview: 3,
   previaArquivoCompleto: false,
   imagensPreview: [],
+  modoLiberacao: 'apos_7_dias',
   status: 'rascunho',
   arquivoConteudo: null,
   amostraConteudo: null,
@@ -323,3 +324,4 @@ export function useProductForm(idParam?: string): ProductFormApi {
     ],
   );
 }
+

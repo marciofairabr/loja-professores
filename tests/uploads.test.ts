@@ -57,6 +57,40 @@ describe('uploads do admin', () => {
       .expect(415);
   });
 
+  it('aceita vídeos, documentos e planilhas em midias', async () => {
+    const agent = await loginAsAdmin(app);
+    const zipMagic = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00, 0x00, 0x00]);
+
+    const doc = await agent
+      .post('/api/admin/uploads?kind=midias')
+      .set(ADMIN_HEADERS)
+      .attach('file', zipMagic, { filename: 'plano.docx' })
+      .expect(201);
+    expect(doc.body.url).toBeNull();
+    expect(doc.body.path).toMatch(/^uploads\/midias\/[0-9a-f-]+\.docx$/);
+
+    const video = Buffer.concat([Buffer.alloc(4), Buffer.from('ftypisom')]);
+    const vid = await agent
+      .post('/api/admin/uploads?kind=midias')
+      .set(ADMIN_HEADERS)
+      .attach('file', video, { filename: 'aula.mp4', contentType: 'video/mp4' })
+      .expect(201);
+    expect(vid.body.path).toMatch(/\.mp4$/);
+
+    const csv = await agent
+      .post('/api/admin/uploads?kind=midias')
+      .set(ADMIN_HEADERS)
+      .attach('file', Buffer.from('nome,nota\nAna,10\n'), { filename: 'notas.csv' })
+      .expect(201);
+    expect(csv.body.path).toMatch(/\.csv$/);
+
+    await agent
+      .post('/api/admin/uploads?kind=midias')
+      .set(ADMIN_HEADERS)
+      .attach('file', zipMagic, { filename: 'falso.mp4', contentType: 'video/mp4' })
+      .expect(415);
+  });
+
   it('recusa kind inválido com 400', async () => {
     const agent = await loginAsAdmin(app);
     await agent

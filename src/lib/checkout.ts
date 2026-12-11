@@ -1,4 +1,4 @@
-import type { Product } from '../../shared/catalog/schema';
+﻿import type { Product } from '../../shared/catalog/schema';
 import type { Provider } from '../../shared/types';
 import type { CartState } from './cart';
 
@@ -9,7 +9,7 @@ export interface CheckoutStep {
   amountCents: number;
 }
 
-const PROVIDER_ORDER: Provider[] = ['kiwify', 'hotmart'];
+const PROVIDER_ORDER: Provider[] = ['kiwify', 'hotmart', 'testenovoprovedor'];
 
 export function buildCheckoutSteps(cart: CartState, products: Product[]): CheckoutStep[] {
   const byId = new Map(products.map((product) => [product.id, product]));
@@ -50,3 +50,4 @@ export function appendRefs(url: string, param: string | undefined, value: string
   target.searchParams.set(param, value);
   return target.toString();
 }
+

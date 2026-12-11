@@ -69,6 +69,7 @@ O que o painel permite:
 - montar a prévia do ebook (resumo, galeria e primeiras páginas do PDF);
 - publicar, despublicar, arquivar e excluir materiais;
 - acompanhar preço, plataforma de pagamento, ID do produto e URL de checkout;
+- ver membros e pedidos, liberar acesso manualmente (por e-mail ou membro) e revogar acessos em **Membros**;
 - configurar Meta Pixel, Google Ads e Google Analytics 4 em **Rastreamento**.
 
 O cookie de administrador é `ap_admin` (httpOnly) e as mutações exigem o header
@@ -87,28 +88,34 @@ saíram do catálogo. Materiais digitais sempre entram com quantidade 1 e o pedi
 ## Uploads
 
 Os arquivos ficam em `UPLOAD_DIR` (padrão `./server/data/uploads`), organizados em
-`capas/`, `galeria/`, `pdfs/` e `amostras/`. Limites: imagens até `MAX_IMAGE_MB` (5 MB) e PDFs até
-`MAX_PDF_MB` (60 MB). O tipo é validado pelos magic bytes, não pela extensão; SVG é recusado.
+`capas/`, `galeria/`, `pdfs/`, `amostras/` e `midias/`. Limites: imagens até `MAX_IMAGE_MB` (5 MB),
+PDFs até `MAX_PDF_MB` (60 MB) e vídeos/documentos/planilhas até `MAX_MEDIA_MB` (300 MB). O tipo é
+validado pelos magic bytes, não pela extensão; SVG é recusado.
 
 Capas e imagens da galeria são servidas publicamente em `/uploads/capas` e `/uploads/galeria`.
-PDFs completos e amostras ficam fora do diretório público: o download passa por
-`/api/members/download/:id/:indice` (com entitlement) ou pela prévia assinada.
+PDFs completos, amostras e mídias ficam fora do diretório público: o acesso passa por
+`/api/members/download/:id/:indice` ou `/api/members/view/:id/:indice` (com entitlement) ou pela
+prévia assinada.
 
-Cada material aceita até 50 arquivos de conteúdo. O primeiro arquivo da lista continua acessível pelo
-endpoint antigo `/api/members/download/:id`, para não quebrar links já emitidos.
+Cada material aceita até 50 arquivos de conteúdo, misturando PDFs, vídeos, documentos e planilhas. O
+primeiro arquivo da lista continua acessível pelo endpoint antigo `/api/members/download/:id`, para
+não quebrar links já emitidos.
 
-## Downloads na área de membros
+## Downloads e visualização na área de membros
 
-Ao clicar em **Baixar / Acessar**, o comprador vê a lista de arquivos daquele material com nome e
-tamanho. Ele pode:
+Ao clicar em **Baixar / Acessar**, o comprador vê a lista de arquivos daquele material com nome,
+tamanho e tipo. Ele pode:
 
+- **visualizar** PDFs, imagens e vídeos direto no navegador;
+- **visualizar** documentos (DOC, DOCX, ODT) e planilhas (XLS, XLSX, ODS, CSV) convertidos em HTML
+  pelo servidor;
 - escolher uma pasta do computador e salvar todos os arquivos de uma vez (File System Access API,
   disponível em navegadores Chromium);
 - baixar um ZIP com todos os arquivos, quando o navegador não oferece seleção de pasta;
 - baixar cada arquivo individualmente.
 
 O botão só aparece para materiais com pelo menos um arquivo. As permissões de acesso continuam sendo
-validadas no servidor em cada download.
+validadas no servidor em cada visualização e download.
 
 ## Prévia do ebook
 
@@ -222,6 +229,7 @@ Webhooks exigem uma URL pública. Em desenvolvimento, use um túnel (por exemplo
 | `UPLOAD_DIR` | `./server/data/uploads` | Pasta dos uploads |
 | `MAX_IMAGE_MB` | `5` | Limite de imagem (MB) |
 | `MAX_PDF_MB` | `60` | Limite de PDF (MB) |
+| `MAX_MEDIA_MB` | `300` | Limite de vídeo/documento/planilha (MB) |
 | `PREVIEW_SECRET` | derivado em demo | Segredo dos links de prévia |
 
 ## Como o pedido funciona

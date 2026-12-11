@@ -26,7 +26,13 @@ function json(body: unknown, status = 200) {
 }
 
 function fileResponse() {
-  return { ok: true, status: 200, blob: async () => new Blob(['%PDF-1.4']) };
+  return {
+    ok: true,
+    status: 200,
+    blob: async () => ({
+      arrayBuffer: async () => new Uint8Array([0x25, 0x50, 0x44, 0x46]).buffer,
+    }),
+  };
 }
 
 beforeEach(() => {
@@ -41,11 +47,17 @@ beforeEach(() => {
           {
             nome: 'Plano A.pdf',
             tamanho: 2048,
+            tipo: 'pdf',
+            mime: 'application/pdf',
+            viewUrl: '/api/members/view/p1/0',
             downloadUrl: '/api/members/download/p1/0',
           },
           {
             nome: 'Plano B.pdf',
             tamanho: 512,
+            tipo: 'pdf',
+            mime: 'application/pdf',
+            viewUrl: '/api/members/view/p1/1',
             downloadUrl: '/api/members/download/p1/1',
           },
         ],
@@ -66,7 +78,7 @@ describe('tela de downloads do membro', () => {
 
     expect(await screen.findByText('Plano A.pdf')).toBeInTheDocument();
     expect(screen.getByText('Plano B.pdf')).toBeInTheDocument();
-    expect(screen.getByText('2 KB')).toBeInTheDocument();
+    expect(screen.getByText(/2 KB/)).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /^baixar$/i })).toHaveLength(2);
   });
 
@@ -95,12 +107,76 @@ describe('tela de downloads do membro', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(/2 arquivo\(s\) salvos/i);
   });
 
+  it('cai no ZIP quando o navegador bloqueia a escrita na pasta', async () => {
+    const directory = {
+      getFileHandle: async () => ({
+        createWritable: async () => {
+          throw new DOMException(
+            'The request is not allowed by the user agent or the platform in the current context.',
+            'NotAllowedError',
+          );
+        },
+      }),
+    };
+    (window as Window & { showDirectoryPicker?: unknown }).showDirectoryPicker = vi.fn(
+      async () => directory,
+    );
+
+    const createObjectURL = vi.fn(() => 'blob:zip');
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', { value: createObjectURL, configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: revokeObjectURL, configurable: true });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    render(<MemberDownloadDialog product={product} onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /escolher pasta e salvar/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/baixamos um zip/i);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(click).toHaveBeenCalled();
+
+    click.mockRestore();
+  });
+
+  it('cai no download direto quando o seletor de ZIP é bloqueado', async () => {
+    (window as Window & { showSaveFilePicker?: unknown }).showSaveFilePicker = vi.fn(async () => {
+      throw new DOMException('blocked', 'NotAllowedError');
+    });
+
+    const createObjectURL = vi.fn(() => 'blob:zip');
+    Object.defineProperty(URL, 'createObjectURL', { value: createObjectURL, configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    render(<MemberDownloadDialog product={product} onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /baixar todos \(\.zip\)/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/download do zip iniciado/i);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(click).toHaveBeenCalled();
+
+    click.mockRestore();
+  });
+
   it('usa o ZIP quando o navegador não oferece pasta', async () => {
     render(<MemberDownloadDialog product={product} onClose={() => {}} />);
 
     expect(await screen.findByRole('button', { name: /baixar todos \(\.zip\)/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /escolher pasta/i })).toBeNull();
     expect(screen.getByText(/não oferece seleção de pasta/i)).toBeInTheDocument();
+  });
+
+  it('abre o visualizador de PDF ao clicar em Visualizar', async () => {
+    render(<MemberDownloadDialog product={product} onClose={() => {}} />);
+
+    const [viewButton] = await screen.findAllByRole('button', { name: /^visualizar$/i });
+    fireEvent.click(viewButton);
+
+    const viewer = await screen.findByRole('dialog', { name: 'Plano A.pdf' });
+    expect(viewer).toBeInTheDocument();
+    const frame = viewer.querySelector('iframe');
+    expect(frame).not.toBeNull();
+    expect(frame).toHaveAttribute('src', '/api/members/view/p1/0');
   });
 
   it('mostra erro quando não consegue carregar a lista', async () => {

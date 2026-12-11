@@ -12,7 +12,9 @@ export const subjectSchema = z.enum([
 
 export const schoolYearSchema = z.enum(['6ano', '7ano', '8ano', '9ano', 'medio']);
 
-export const providerSchema = z.enum(['kiwify', 'hotmart']);
+export const providerSchema = z.enum(['kiwify', 'hotmart', 'testenovoprovedor']);
+
+export const accessReleaseModeSchema = z.enum(['imediato', 'apos_7_dias']);
 
 export const productStatusSchema = z.enum(['rascunho', 'publicado', 'arquivado']);
 
@@ -47,6 +49,7 @@ const baseProductFields = {
   previaArquivoCompleto: z.boolean().default(false),
   imagensPreview: z.array(z.string().min(1)).max(8).default([]),
   status: productStatusSchema.default('rascunho'),
+  modoLiberacao: accessReleaseModeSchema.default('apos_7_dias'),
 };
 
 export const productDraftSchema = z.object(baseProductFields);
@@ -121,6 +124,7 @@ export type ProductRecord = z.infer<typeof productRecordSchema>;
 export type ProductFile = z.infer<typeof productFileSchema>;
 export type Product = z.infer<typeof productSchema>;
 export type ProductStatus = z.infer<typeof productStatusSchema>;
+export type AccessReleaseMode = z.infer<typeof accessReleaseModeSchema>;
 
 export function productFiles(
   record: Pick<ProductRecord, 'arquivoConteudo' | 'arquivosConteudo'>,
@@ -163,6 +167,7 @@ export const SEED_RECORDS: ProductRecord[] = z.array(productRecordSchema).parse(
       arquivoConteudo:
         typeof product.arquivoConteudo === 'string' ? product.arquivoConteudo : null,
       arquivosConteudo: [],
+      modoLiberacao: (product.modoLiberacao as string) ?? 'apos_7_dias',
       criadoEm: SEED_TIME,
       atualizadoEm: SEED_TIME,
     };

@@ -7,11 +7,39 @@ import multer from 'multer';
 import { requireAdmin, requireAdminMutation } from './adminAuth';
 import type { AppConfig } from './config';
 
-export const UPLOAD_KINDS = ['capas', 'galeria', 'pdfs', 'amostras'] as const;
+export const UPLOAD_KINDS = ['capas', 'galeria', 'pdfs', 'amostras', 'midias'] as const;
 export type UploadKind = (typeof UPLOAD_KINDS)[number];
 
 const IMAGE_KINDS: ReadonlySet<string> = new Set(['capas', 'galeria']);
 const PDF_KINDS: ReadonlySet<string> = new Set(['pdfs', 'amostras']);
+const MEDIA_KINDS: ReadonlySet<string> = new Set(['midias']);
+
+const MEDIA_EXT_MIME: Record<string, string> = {
+  mp4: 'video/mp4',
+  m4v: 'video/mp4',
+  mov: 'video/quicktime',
+  webm: 'video/webm',
+  ogv: 'video/ogg',
+  ogg: 'video/ogg',
+  avi: 'video/x-msvideo',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  doc: 'application/msword',
+  odt: 'application/vnd.oasis.opendocument.text',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  xls: 'application/vnd.ms-excel',
+  ods: 'application/vnd.oasis.opendocument.spreadsheet',
+  csv: 'text/csv',
+  txt: 'text/plain; charset=utf-8',
+  md: 'text/markdown; charset=utf-8',
+  markdown: 'text/markdown; charset=utf-8',
+  log: 'text/plain; charset=utf-8',
+};
+
+const VIDEO_EXTS = new Set(['mp4', 'm4v', 'mov', 'webm', 'ogv', 'ogg', 'avi']);
+const ZIP_DOC_EXTS = new Set(['docx', 'odt']);
+const ZIP_SHEET_EXTS = new Set(['xlsx', 'ods']);
+const OLE_EXTS = new Set(['doc', 'xls']);
+const TEXT_EXTS = new Set(['csv', 'txt', 'md', 'markdown', 'log']);
 
 export interface UploadResult {
   path: string;
@@ -71,6 +99,67 @@ export function sniffUpload(filePath: string): { mime: string; ext: string } | n
   return null;
 }
 
+function readHead(filePath: string, length = 64): Buffer {
+  const fd = openSync(filePath, 'r');
+  const buffer = Buffer.alloc(length);
+  let read = 0;
+  try {
+    read = readSync(fd, buffer, 0, buffer.length, 0);
+  } finally {
+    closeSync(fd);
+  }
+  return buffer.subarray(0, read);
+}
+
+export function sniffMedia(
+  filePath: string,
+  originalName: string,
+): { mime: string; ext: string } | null {
+  const ext = (originalName.split('.').pop() ?? '').toLowerCase();
+  const mime = MEDIA_EXT_MIME[ext];
+  if (!mime) return null;
+
+  const bytes = readHead(filePath, 4096);
+  if (bytes.length === 0) return null;
+  const ascii = (start: number, end: number) => bytes.toString('latin1', start, end);
+
+  const isZip =
+    bytes.length >= 4 &&
+    bytes[0] === 0x50 &&
+    bytes[1] === 0x4b &&
+    (bytes[2] === 0x03 || bytes[2] === 0x05) &&
+    (bytes[3] === 0x04 || bytes[3] === 0x06);
+  const isOle =
+    bytes.length >= 8 &&
+    bytes[0] === 0xd0 &&
+    bytes[1] === 0xcf &&
+    bytes[2] === 0x11 &&
+    bytes[3] === 0xe0 &&
+    bytes[4] === 0xa1 &&
+    bytes[5] === 0xb1 &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0xe1;
+  const isFtyp = bytes.length >= 12 && ascii(4, 8) === 'ftyp';
+  const isWebm = bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
+  const isOgg = bytes.length >= 4 && ascii(0, 4) === 'OggS';
+  const isAvi = bytes.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'AVI ';
+  const hasNull = bytes.includes(0);
+
+  if (VIDEO_EXTS.has(ext)) {
+    if (!(isFtyp || isWebm || isOgg || isAvi)) return null;
+  } else if (ZIP_DOC_EXTS.has(ext) || ZIP_SHEET_EXTS.has(ext)) {
+    if (!isZip) return null;
+  } else if (OLE_EXTS.has(ext)) {
+    if (!isOle) return null;
+  } else if (TEXT_EXTS.has(ext)) {
+    if (hasNull) return null;
+  } else {
+    return null;
+  }
+
+  return { mime, ext };
+}
+
 export function storeUpload({
   kind,
   tmpPath,
@@ -84,17 +173,27 @@ export function storeUpload({
   originalName?: string;
   config: AppConfig;
 }): UploadResult {
-  const sniffed = sniffUpload(tmpPath);
+  const isMediaKind = MEDIA_KINDS.has(kind);
+  const sniffed = isMediaKind
+    ? sniffMedia(tmpPath, originalName ?? '')
+    : sniffUpload(tmpPath);
   if (!sniffed) {
     safeUnlink(tmpPath);
-    throw new UploadRejectedError('tipo', 'Envie uma imagem ou um PDF válido.');
+    throw new UploadRejectedError(
+      'tipo',
+      isMediaKind
+        ? 'Envie um vídeo, documento ou planilha válidos.'
+        : 'Envie uma imagem ou um PDF válido.',
+    );
   }
 
   const isImage = sniffed.mime.startsWith('image/');
-  const allowed = isImage ? IMAGE_KINDS.has(kind) : PDF_KINDS.has(kind);
-  if (!allowed) {
-    safeUnlink(tmpPath);
-    throw new UploadRejectedError('tipo', 'Formato não permitido para este campo.');
+  if (!isMediaKind) {
+    const allowed = isImage ? IMAGE_KINDS.has(kind) : PDF_KINDS.has(kind);
+    if (!allowed) {
+      safeUnlink(tmpPath);
+      throw new UploadRejectedError('tipo', 'Formato não permitido para este campo.');
+    }
   }
 
   const fileName = `${randomUUID()}.${sniffed.ext}`;
@@ -152,6 +251,10 @@ export function registerUploadRoutes(
     storage,
     limits: { fileSize: Math.floor(config.maxPdfMb * 1024 * 1024) },
   });
+  const mediaUpload = multer({
+    storage,
+    limits: { fileSize: Math.floor(config.maxMediaMb * 1024 * 1024) },
+  });
 
   app.post(
     '/api/admin/uploads',
@@ -163,7 +266,11 @@ export function registerUploadRoutes(
         return res.status(400).json({ error: 'tipo de upload inválido' });
       }
 
-      const upload = IMAGE_KINDS.has(kind) ? imageUpload : pdfUpload;
+      const upload = IMAGE_KINDS.has(kind)
+        ? imageUpload
+        : MEDIA_KINDS.has(kind)
+          ? mediaUpload
+          : pdfUpload;
       upload.single('file')(req, res, (error: unknown) => {
         if (error) return handleUploadError(res, error);
 

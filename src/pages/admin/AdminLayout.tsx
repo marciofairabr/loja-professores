@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { adminLogout, adminMe } from '../../lib/adminApi';
 
@@ -71,6 +71,26 @@ export function AdminLayout() {
               >
                 Rastreamento
               </NavLink>
+              <NavLink
+                to="/admin/membros"
+                className={({ isActive }) =>
+                  isActive
+                    ? 'text-sm font-semibold text-terracotta'
+                    : 'text-sm font-semibold text-muted hover:text-terracotta'
+                }
+              >
+                Membros
+              </NavLink>
+              <NavLink
+                to="/admin/provedores"
+                className={({ isActive }) =>
+                  isActive
+                    ? 'text-sm font-semibold text-terracotta'
+                    : 'text-sm font-semibold text-muted hover:text-terracotta'
+                }
+              >
+                Provedores de pagamento
+              </NavLink>
             </nav>
           </div>
           <div className="flex items-center gap-4">
@@ -94,3 +114,4 @@ export function AdminLayout() {
     </div>
   );
 }
+

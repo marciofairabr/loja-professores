@@ -1,4 +1,4 @@
-export type Provider = 'kiwify' | 'hotmart';
+﻿export type Provider = 'kiwify' | 'hotmart' | 'testenovoprovedor';
 
 export type Subject =
   | 'matematica'

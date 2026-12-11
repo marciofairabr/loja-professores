@@ -15,8 +15,10 @@ import { TermsPage } from './pages/TermsPage';
 import { ThankYouPage } from './pages/ThankYouPage';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
+import { AdminMembersPage } from './pages/admin/AdminMembersPage';
 import { AdminProductsPage } from './pages/admin/AdminProductsPage';
 import { AdminTrackingPage } from './pages/admin/AdminTrackingPage';
+import { AdminPaymentProvidersPage } from './pages/admin/AdminPaymentProvidersPage';
 import { ProductFormPage } from './pages/admin/ProductFormPage';
 
 export function AppRoutes() {
@@ -50,6 +52,8 @@ export function AppRoutes() {
             <Route path="produtos/novo" element={<ProductFormPage />} />
             <Route path="produtos/:id" element={<ProductFormPage />} />
             <Route path="rastreamento" element={<AdminTrackingPage />} />
+            <Route path="provedores" element={<AdminPaymentProvidersPage />} />
+            <Route path="membros" element={<AdminMembersPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
@@ -59,3 +63,4 @@ export function AppRoutes() {
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+﻿import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import {
@@ -104,6 +104,7 @@ const COLUMNS = [
   'arquivo_conteudo',
   'amostra_conteudo',
   'arquivos_conteudo_json',
+  'modo_liberacao',
   'criado_em',
   'atualizado_em',
 ] as const;
@@ -138,6 +139,7 @@ interface ProductRow {
   arquivo_conteudo: string | null;
   amostra_conteudo: string | null;
   arquivos_conteudo_json: string;
+  modo_liberacao: string | null;
   criado_em: string;
   atualizado_em: string;
 }
@@ -196,6 +198,7 @@ function rowToRecord(row: ProductRow): ProductRecord {
     arquivoConteudo: row.arquivo_conteudo,
     amostraConteudo: row.amostra_conteudo,
     arquivosConteudo: parseProductFiles(row.arquivos_conteudo_json),
+    modoLiberacao: (row.modo_liberacao as any) ?? 'apos_7_dias',
     criadoEm: row.criado_em,
     atualizadoEm: row.atualizado_em,
   });
@@ -230,6 +233,7 @@ function toColumnValues(record: ProductRecord): Record<Column, string | number |
     arquivo_conteudo: record.arquivoConteudo,
     amostra_conteudo: record.amostraConteudo,
     arquivos_conteudo_json: JSON.stringify(record.arquivosConteudo),
+    modo_liberacao: record.modoLiberacao,
     criado_em: record.criadoEm,
     atualizado_em: record.atualizadoEm,
   };
@@ -475,3 +479,4 @@ export function countByStatus(db: DatabaseSync): Record<ProductStatus, number> {
   for (const row of rows) counts[row.status] = row.total;
   return counts;
 }
+

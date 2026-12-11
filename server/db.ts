@@ -28,7 +28,7 @@ export function migrate(db: DatabaseSync): void {
     CREATE TABLE IF NOT EXISTS purchases (
       id TEXT PRIMARY KEY,
       order_id TEXT NOT NULL REFERENCES orders(id),
-      provider TEXT NOT NULL CHECK (provider IN ('kiwify', 'hotmart')),
+      provider TEXT NOT NULL CHECK (provider IN ('kiwify', 'hotmart', 'testenovoprovedor')),
       external_id TEXT,
       status TEXT NOT NULL DEFAULT 'pendente',
       amount_cents INTEGER NOT NULL,
@@ -77,6 +77,9 @@ export function migrate(db: DatabaseSync): void {
       order_id TEXT NOT NULL REFERENCES orders(id),
       purchase_id TEXT NOT NULL REFERENCES purchases(id),
       granted_at TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'liberado',
+      release_at TEXT,
+      released_at TEXT,
       UNIQUE (member_id, product_id)
     );
 
@@ -110,6 +113,7 @@ export function migrate(db: DatabaseSync): void {
       arquivo_conteudo TEXT,
       amostra_conteudo TEXT,
       arquivos_conteudo_json TEXT NOT NULL DEFAULT '[]',
+      modo_liberacao TEXT NOT NULL DEFAULT 'apos_7_dias',
       criado_em TEXT NOT NULL,
       atualizado_em TEXT NOT NULL
     );
@@ -130,6 +134,53 @@ export function migrate(db: DatabaseSync): void {
   `);
 
   ensureColumn(db, 'products', 'arquivos_conteudo_json', "TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, 'products', 'modo_liberacao', "TEXT NOT NULL DEFAULT 'apos_7_dias'");
+  ensureColumn(db, 'entitlements', 'status', "TEXT NOT NULL DEFAULT 'liberado'");
+  ensureColumn(db, 'entitlements', 'release_at', 'TEXT');
+  ensureColumn(db, 'entitlements', 'released_at', 'TEXT');
+  db.exec("UPDATE entitlements SET status = 'liberado' WHERE status IS NULL OR status = ''");
+  db.exec("UPDATE entitlements SET released_at = COALESCE(released_at, granted_at) WHERE status = 'liberado'");
+
+  migratePurchasesProviderCheck(db);
+}
+
+function migratePurchasesProviderCheck(db: DatabaseSync): void {
+  const row = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='purchases'")
+    .get() as { sql?: string } | undefined;
+  const sql = row?.sql ?? '';
+  if (!sql || sql.includes("'testenovoprovedor'")) return;
+
+  db.exec('PRAGMA foreign_keys = OFF');
+  db.exec('BEGIN');
+  try {
+    db.exec(`
+      CREATE TABLE purchases_new (
+        id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL REFERENCES orders(id),
+        provider TEXT NOT NULL CHECK (provider IN ('kiwify', 'hotmart', 'testenovoprovedor')),
+        external_id TEXT,
+        status TEXT NOT NULL DEFAULT 'pendente',
+        amount_cents INTEGER NOT NULL,
+        items_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      INSERT INTO purchases_new (id, order_id, provider, external_id, status, amount_cents, items_json, created_at, updated_at)
+      SELECT id, order_id, provider, external_id, status, amount_cents, items_json, created_at, updated_at FROM purchases;
+      DROP TABLE purchases;
+      ALTER TABLE purchases_new RENAME TO purchases;
+      CREATE UNIQUE INDEX IF NOT EXISTS purchases_external
+        ON purchases(provider, external_id) WHERE external_id IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS purchases_order ON purchases(order_id);
+    `);
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  } finally {
+    db.exec('PRAGMA foreign_keys = ON');
+  }
 }
 
 function ensureColumn(

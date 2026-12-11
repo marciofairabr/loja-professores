@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { HealthView, OrderView, Provider } from '../../shared/types';
 import { useCart } from '../context/CartContext';
@@ -10,7 +10,7 @@ import { formatBRL } from '../lib/money';
 import { redirectTo } from '../lib/navigation';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
-const PROVIDER_LABEL: Record<Provider, string> = { kiwify: 'Kiwify', hotmart: 'Hotmart' };
+const PROVIDER_LABEL: Record<Provider, string> = { kiwify: 'Kiwify', hotmart: 'Hotmart', testenovoprovedor: 'Teste Novo Provedor' };
 
 export function CheckoutPage() {
   useDocumentTitle('Checkout');
@@ -241,3 +241,4 @@ export function CheckoutPage() {
     </main>
   );
 }
+

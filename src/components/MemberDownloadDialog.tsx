@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { LibraryProduct, MemberContent, MemberFile } from '../lib/api';
 import { memberContent } from '../lib/api';
 import { createZip, uniqueEntryName } from '../lib/zip';
+import { MemberMediaViewer } from './MemberMediaViewer';
 
 interface WritableLike {
   write(data: Blob): Promise<void>;
@@ -14,6 +15,7 @@ interface FileHandleLike {
 
 interface DirectoryHandleLike {
   getFileHandle(name: string, options?: { create?: boolean }): Promise<FileHandleLike>;
+  requestPermission?(options: { mode: 'readwrite' }): Promise<string>;
 }
 
 interface PickerWindow extends Window {
@@ -72,6 +74,7 @@ export function MemberDownloadDialog({
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState<Saving>(null);
+  const [viewing, setViewing] = useState<MemberFile | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const supportsFolder =
     typeof window !== 'undefined' &&
@@ -83,11 +86,11 @@ export function MemberDownloadDialog({
   useEffect(() => {
     closeRef.current?.focus();
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape' && !viewing) onClose();
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [onClose, viewing]);
 
   useEffect(() => {
     let active = true;
@@ -107,6 +110,26 @@ export function MemberDownloadDialog({
     };
   }, [product.id]);
 
+  async function buildZipBlob(): Promise<Blob> {
+    if (!content) throw new Error('Nenhum arquivo disponível.');
+    const used = new Set<string>();
+    const entries = [];
+    for (const file of content.arquivos) {
+      const blob = await fetchFile(file.downloadUrl);
+      entries.push({
+        name: uniqueEntryName(file.nome, used),
+        data: new Uint8Array(await blob.arrayBuffer()),
+      });
+    }
+    return createZip(entries);
+  }
+
+  async function saveZipDirect(message: string): Promise<void> {
+    const zip = await buildZipBlob();
+    triggerDownload(zip, `${product.slug}.zip`);
+    setStatus(message);
+  }
+
   async function saveToFolder() {
     const picker = (window as PickerWindow).showDirectoryPicker;
     if (!picker || !content) return;
@@ -124,6 +147,24 @@ export function MemberDownloadDialog({
       return;
     }
 
+    // Em alguns contextos a pasta é concedida apenas para leitura. Tenta pedir
+    // escrita; se o navegador recusar, a escrita abaixo falha e cai no ZIP.
+    if (typeof handle.requestPermission === 'function') {
+      try {
+        const state = await handle.requestPermission({ mode: 'readwrite' });
+        if (state !== 'granted') {
+          // Sem permissão de escrita: não adianta tentar gravar arquivo a arquivo.
+          await saveZipDirect(
+            'O navegador não liberou a escrita na pasta. Baixamos um ZIP com todos os arquivos.',
+          );
+          setSaving(null);
+          return;
+        }
+      } catch {
+        // segue para a escrita; se falhar, cai no ZIP abaixo
+      }
+    }
+
     try {
       const used = new Set<string>();
       let saved = 0;
@@ -139,8 +180,16 @@ export function MemberDownloadDialog({
         setStatus(`${saved} de ${content.arquivos.length} arquivo(s) salvos…`);
       }
       setStatus(`Pronto! ${saved} arquivo(s) salvos na pasta escolhida.`);
-    } catch (cause) {
-      setError(errorMessage(cause));
+    } catch {
+      // Contexto sem permissão de escrita (app embutido, pasta protegida, etc.):
+      // garante o salvamento pelo menos via ZIP.
+      try {
+        await saveZipDirect(
+          'Não foi possível salvar direto na pasta. Baixamos um ZIP com todos os arquivos.',
+        );
+      } catch (zipCause) {
+        setError(errorMessage(zipCause));
+      }
     } finally {
       setSaving(null);
     }
@@ -160,23 +209,14 @@ export function MemberDownloadDialog({
           types: [{ description: 'Arquivo ZIP', accept: { 'application/zip': ['.zip'] } }],
         });
       } catch (cause) {
-        if (!isAbort(cause)) setError(errorMessage(cause));
-        return;
+        if (isAbort(cause)) return;
+        // Seletor indisponível neste contexto: segue com o download direto.
       }
     }
 
     setSaving('zip');
     try {
-      const used = new Set<string>();
-      const entries = [];
-      for (const file of content.arquivos) {
-        const blob = await fetchFile(file.downloadUrl);
-        entries.push({
-          name: uniqueEntryName(file.nome, used),
-          data: new Uint8Array(await blob.arrayBuffer()),
-        });
-      }
-      const zip = createZip(entries);
+      const zip = await buildZipBlob();
       if (handle) {
         const writable = await handle.createWritable();
         await writable.write(zip);
@@ -263,16 +303,29 @@ export function MemberDownloadDialog({
                     </p>
                     <p className="text-xs text-muted">
                       {formatBytes(file.tamanho) || 'Tamanho indisponível'}
+                      {file.tipo !== 'unsupported' ? ` · ${file.tipo === 'video' ? 'Vídeo' : file.tipo === 'document' ? 'Documento' : file.tipo === 'spreadsheet' ? 'Planilha' : file.tipo === 'text' ? 'Texto' : file.tipo.toUpperCase()}` : ''}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void downloadSingle(file)}
-                    disabled={busy}
-                    className="shrink-0 rounded-full border border-line px-4 py-1.5 text-sm font-semibold text-ink hover:border-terracotta hover:text-terracotta disabled:opacity-60"
-                  >
-                    Baixar
-                  </button>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {file.tipo !== 'unsupported' ? (
+                      <button
+                        type="button"
+                        onClick={() => setViewing(file)}
+                        disabled={busy}
+                        className="rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-paper hover:bg-terracotta disabled:opacity-60"
+                      >
+                        Visualizar
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => void downloadSingle(file)}
+                      disabled={busy}
+                      className="rounded-full border border-line px-4 py-1.5 text-sm font-semibold text-ink hover:border-terracotta hover:text-terracotta disabled:opacity-60"
+                    >
+                      Baixar
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -318,11 +371,12 @@ export function MemberDownloadDialog({
 
           <p className="text-xs leading-relaxed text-muted">
             {supportsFolder
-              ? 'O navegador vai pedir permissão para salvar na pasta escolhida. Os arquivos são baixados diretamente do seu material.'
+              ? 'O navegador vai pedir permissão para salvar na pasta escolhida. Se a escrita for bloqueada pelo navegador, um ZIP é baixado automaticamente.'
               : 'Seu navegador não oferece seleção de pasta. O ZIP reúne todos os arquivos para você salvar onde quiser.'}
           </p>
         </div>
       </div>
+      {viewing ? <MemberMediaViewer file={viewing} onClose={() => setViewing(null)} /> : null}
     </div>
   );
 }

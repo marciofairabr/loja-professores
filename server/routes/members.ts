@@ -6,15 +6,25 @@ import { productFiles, type ProductRecord } from '../../shared/catalog/schema';
 import type { AppConfig } from '../config';
 import { clearCookie, parseCookies, setCookie } from '../cookies';
 import { InvalidFilePathError, resolvePrivatePath } from '../files';
+import {
+  documentPage,
+  isStreamable,
+  mimeForView,
+  renderDocument,
+  viewKindFor,
+} from '../media';
 import { getRecordById, listAllRecords } from '../products';
 import {
   createSession,
   deleteSession,
   findMemberByEmail,
+  getMemberEntitlement,
   getSessionMember,
   grantEntitlement,
   listEntitledProductIds,
+  listMemberEntitlements,
   normalizeEmail,
+  releaseDueEntitlements,
   setMemberPassword,
   upsertMemberFromPurchase,
   verifyPassword,
@@ -84,6 +94,35 @@ function sendProductFile(
   res.download(full, file.nome);
 }
 
+function locateProductFile(
+  deps: MemberDeps,
+  res: any,
+  product: ProductRecord,
+  index: number,
+): { full: string; nome: string } | null {
+  const file = productFiles(product)[index];
+  if (!file) {
+    res.status(404).json({ error: 'arquivo n\u00e3o encontrado' });
+    return null;
+  }
+
+  let full: string;
+  try {
+    full = resolvePrivatePath(file.caminho, { uploadDir: deps.config.uploadDir });
+  } catch (error) {
+    if (error instanceof InvalidFilePathError) {
+      res.status(400).json({ error: 'caminho inv\u00e1lido' });
+      return null;
+    }
+    throw error;
+  }
+  if (!fs.existsSync(full)) {
+    res.status(404).json({ error: 'arquivo n\u00e3o encontrado no servidor' });
+    return null;
+  }
+  return { full, nome: file.nome };
+}
+
 const loginSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(1).max(200),
@@ -94,6 +133,32 @@ const setPasswordSchema = z.object({
   orderId: z.string().min(1),
   password: z.string().min(8).max(100),
 });
+
+function resolveReleaseForProduct(
+  db: DatabaseSync,
+  productId: string,
+  plataformaProdutoId: string | undefined,
+  now: Date,
+): { status: 'pendente' | 'liberado'; releaseAt: string } {
+  const byId = db.prepare('SELECT modo_liberacao FROM products WHERE id = ?').get(productId) as
+    | { modo_liberacao: string | null }
+    | undefined;
+  let modo = (byId?.modo_liberacao as 'imediato' | 'apos_7_dias' | null) ?? null;
+  if (!modo && plataformaProdutoId) {
+    const byPlatform = db
+      .prepare('SELECT modo_liberacao FROM products WHERE plataforma_produto_id = ? LIMIT 1')
+      .get(plataformaProdutoId) as { modo_liberacao: string | null } | undefined;
+    modo = (byPlatform?.modo_liberacao as 'imediato' | 'apos_7_dias' | null) ?? null;
+  }
+  const resolved = modo ?? 'apos_7_dias';
+  if (resolved === 'imediato') {
+    return { status: 'liberado', releaseAt: now.toISOString() };
+  }
+  return {
+    status: 'pendente',
+    releaseAt: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+  };
+}
 
 export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
   app.get('/api/members/me', (req, res) => {
@@ -126,6 +191,7 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
     const parsed = setPasswordSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'dados inválidos' });
     const email = normalizeEmail(parsed.data.email);
+    const now = new Date();
 
     const rows = deps.db
       .prepare(
@@ -142,20 +208,24 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
     const order = deps.db.prepare('SELECT buyer_name FROM orders WHERE id = ?').get(parsed.data.orderId) as
       | { buyer_name: string | null }
       | undefined;
-    const member = upsertMemberFromPurchase(deps.db, { email, name: order?.buyer_name ?? null });
-    setMemberPassword(deps.db, member.id, parsed.data.password);
+    const member = upsertMemberFromPurchase(deps.db, { email, name: order?.buyer_name ?? null, now });
+    setMemberPassword(deps.db, member.id, parsed.data.password, now);
 
     for (const row of rows) {
       const item = getPurchaseItems(row);
+      const release = resolveReleaseForProduct(deps.db, item.productId, item.plataformaProdutoId, now);
       grantEntitlement(deps.db, {
         memberId: member.id,
         productId: item.productId,
         orderId: row.order_id,
         purchaseId: row.id,
+        status: release.status,
+        releaseAt: release.releaseAt,
+        now,
       });
     }
 
-    const session = createSession(deps.db, member.id);
+    const session = createSession(deps.db, member.id, now);
     setSessionCookie(res, session.token);
     return res.json({ member: memberPayload(member) });
   });
@@ -163,21 +233,30 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
   app.get('/api/members/library', (req, res) => {
     const member = getSessionMember(deps.db, getSessionToken(req));
     if (!member) return res.status(401).json({ error: 'não autenticado' });
-    const ids = new Set(listEntitledProductIds(deps.db, member.id));
+    const now = new Date();
+    releaseDueEntitlements(deps.db, now);
+    const entitlements = listMemberEntitlements(deps.db, member.id);
+    const byProduct = new Map(entitlements.map((e) => [e.product_id, e]));
     const products = listAllRecords(deps.db)
-      .filter((p) => ids.has(p.id))
-      .map((p) => ({
-        id: p.id,
-        slug: p.slug,
-        nome: p.nome,
-        descricao: p.descricao,
-        imagem: p.imagem,
-        materia: p.materia,
-        anoEscolar: p.anoEscolar,
-        tipo: p.tipo,
-        formatoConteudo: p.formatoConteudo ?? 'PDF',
-        temArquivo: productFiles(p).length > 0,
-      }));
+      .filter((p) => byProduct.has(p.id))
+      .map((p) => {
+        const e = byProduct.get(p.id)!;
+        return {
+          id: p.id,
+          slug: p.slug,
+          nome: p.nome,
+          descricao: p.descricao,
+          imagem: p.imagem,
+          materia: p.materia,
+          anoEscolar: p.anoEscolar,
+          tipo: p.tipo,
+          formatoConteudo: p.formatoConteudo ?? 'PDF',
+          temArquivo: productFiles(p).length > 0,
+          acessoStatus: e.status,
+          liberadoEm: e.released_at,
+          liberaEm: e.release_at,
+        };
+      });
     return res.json({ member: memberPayload(member), products });
   });
 
@@ -188,10 +267,16 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
     const product = getRecordById(deps.db, req.params.productId);
     if (!product) return res.status(404).json({ error: 'produto não encontrado' });
 
-    const entitled = deps.db
-      .prepare('SELECT 1 as ok FROM entitlements WHERE member_id = ? AND product_id = ? LIMIT 1')
-      .get(member.id, product.id) as { ok: number } | undefined;
-    if (!entitled) return res.status(403).json({ error: 'você não tem acesso a este conteúdo' });
+    releaseDueEntitlements(deps.db);
+    const entitlement = getMemberEntitlement(deps.db, member.id, product.id);
+    if (!entitlement) return res.status(403).json({ error: 'você não tem acesso a este conteúdo' });
+    if (entitlement.status !== 'liberado') {
+      return res.status(403).json({
+        error: entitlement.release_at
+          ? `acesso programado para liberação em ${new Date(entitlement.release_at).toLocaleString('pt-BR')}`
+          : 'acesso aguardando liberação pelo administrador',
+      });
+    }
 
     const files = productFiles(product);
     if (files.length === 0) {
@@ -205,9 +290,62 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
       arquivos: files.map((file, index) => ({
         nome: file.nome,
         tamanho: resolveFileSize(deps.config, file.caminho),
+        tipo: viewKindFor(file.nome),
+        mime: mimeForView(file.nome),
+        viewUrl: `/api/members/view/${product.id}/${index}`,
         downloadUrl: `/api/members/download/${product.id}/${index}`,
       })),
     });
+  });
+
+  app.get('/api/members/view/:productId/:index', (req, res) => {
+    const member = getSessionMember(deps.db, getSessionToken(req));
+    if (!member) return res.status(401).json({ error: 'n\u00e3o autenticado' });
+
+    const product = getRecordById(deps.db, req.params.productId);
+    if (!product) return res.status(404).json({ error: 'produto n\u00e3o encontrado' });
+
+    releaseDueEntitlements(deps.db);
+    const entitlement = getMemberEntitlement(deps.db, member.id, product.id);
+    if (!entitlement || entitlement.status !== 'liberado') {
+      return res.status(403).json({ error: 'sem acesso' });
+    }
+
+    const index = Number(req.params.index);
+    if (!Number.isInteger(index) || index < 0) {
+      return res.status(400).json({ error: 'arquivo inv\u00e1lido' });
+    }
+
+    const located = locateProductFile(deps, res, product, index);
+    if (!located) return;
+
+    const kind = viewKindFor(located.nome);
+    if (isStreamable(kind)) {
+      const safeName = located.nome.replace(/["\\\r\n]/g, '_');
+      res.setHeader('Content-Type', mimeForView(located.nome));
+      res.setHeader(
+        'Content-Disposition',
+        `inline; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(located.nome)}`,
+      );
+      res.setHeader('Cache-Control', 'private, max-age=0, must-revalidate');
+      return res.sendFile(located.full);
+    }
+
+    if (kind === 'unsupported') {
+      return sendProductFile(deps, res, product, index);
+    }
+
+    renderDocument(located.full, located.nome)
+      .then((rendered) => {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'private, max-age=0, must-revalidate');
+        res.send(documentPage(located.nome, rendered.html ?? ''));
+      })
+      .catch(() => {
+        res
+          .status(422)
+          .json({ error: 'n\u00e3o foi poss\u00edvel abrir este documento para visualiza\u00e7\u00e3o' });
+      });
   });
 
   app.get('/api/members/download/:productId', (req, res) => {
@@ -217,10 +355,9 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
     const product = getRecordById(deps.db, req.params.productId);
     if (!product) return res.status(404).json({ error: 'produto não encontrado' });
 
-    const entitled = deps.db
-      .prepare('SELECT 1 as ok FROM entitlements WHERE member_id = ? AND product_id = ? LIMIT 1')
-      .get(member.id, product.id) as { ok: number } | undefined;
-    if (!entitled) return res.status(403).json({ error: 'sem acesso' });
+    releaseDueEntitlements(deps.db);
+    const entitlement = getMemberEntitlement(deps.db, member.id, product.id);
+    if (!entitlement || entitlement.status !== 'liberado') return res.status(403).json({ error: 'sem acesso' });
     if (productFiles(product).length === 0) {
       return res.status(404).json({ error: 'arquivo não disponível' });
     }
@@ -235,10 +372,9 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
     const product = getRecordById(deps.db, req.params.productId);
     if (!product) return res.status(404).json({ error: 'produto não encontrado' });
 
-    const entitled = deps.db
-      .prepare('SELECT 1 as ok FROM entitlements WHERE member_id = ? AND product_id = ? LIMIT 1')
-      .get(member.id, product.id) as { ok: number } | undefined;
-    if (!entitled) return res.status(403).json({ error: 'sem acesso' });
+    releaseDueEntitlements(deps.db);
+    const entitlement = getMemberEntitlement(deps.db, member.id, product.id);
+    if (!entitlement || entitlement.status !== 'liberado') return res.status(403).json({ error: 'sem acesso' });
 
     const index = Number(req.params.index);
     if (!Number.isInteger(index) || index < 0) {
@@ -248,4 +384,3 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
     return sendProductFile(deps, res, product, index);
   });
 }
-

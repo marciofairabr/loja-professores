@@ -74,11 +74,26 @@ export interface LibraryProduct {
   tipo: string;
   formatoConteudo: string;
   temArquivo: boolean;
+  acessoStatus?: 'pendente' | 'liberado';
+  liberaEm?: string | null;
+  liberadoEm?: string | null;
 }
+
+export type MemberFileKind =
+  | 'video'
+  | 'pdf'
+  | 'image'
+  | 'document'
+  | 'spreadsheet'
+  | 'text'
+  | 'unsupported';
 
 export interface MemberFile {
   nome: string;
   tamanho: number | null;
+  tipo: MemberFileKind;
+  mime: string;
+  viewUrl: string;
   downloadUrl: string;
 }
 
@@ -112,3 +127,4 @@ export function memberLibrary(): Promise<{ member: Member; products: LibraryProd
 export function memberContent(productId: string): Promise<MemberContent> {
   return request(`/api/members/content/${productId}`);
 }
+

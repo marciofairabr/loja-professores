@@ -1,4 +1,4 @@
-import type { ProductDraft, ProductFile, ProductRecord } from '../../shared/catalog/schema';
+﻿import type { ProductDraft, ProductFile, ProductRecord } from '../../shared/catalog/schema';
 import type { ProductPreviewView, TrackingSettings } from '../../shared/types';
 
 export interface AdminIssue {
@@ -6,7 +6,7 @@ export interface AdminIssue {
   message: string;
 }
 
-export type UploadKind = 'capas' | 'galeria' | 'pdfs' | 'amostras';
+export type UploadKind = 'capas' | 'galeria' | 'pdfs' | 'amostras' | 'midias';
 
 export interface UploadResult {
   path: string;
@@ -136,3 +136,128 @@ export function adminUpdateTracking(input: AdminTrackingInput): Promise<Tracking
     body: JSON.stringify(input),
   });
 }
+export interface AdminPaymentProvider {
+  id: 'kiwify' | 'hotmart' | 'testenovoprovedor';
+  nome: string;
+  ativo: boolean;
+  hasSecret: boolean;
+  secretMasked: string;
+}
+
+export interface AdminPaymentProvidersSettings {
+  checkoutRefParam: string;
+  atualizadoEm: string | null;
+  providers: AdminPaymentProvider[];
+}
+
+export interface AdminPaymentProvidersInput {
+  checkoutRefParam: string;
+  providers: Array<{
+    id: 'kiwify' | 'hotmart' | 'testenovoprovedor';
+    nome: string;
+    ativo: boolean;
+    secret?: string;
+  }>;
+}
+
+export function adminGetPaymentProviders(): Promise<AdminPaymentProvidersSettings> {
+  return request('/api/admin/payment-providers');
+}
+
+export function adminUpdatePaymentProviders(
+  input: AdminPaymentProvidersInput,
+): Promise<AdminPaymentProvidersSettings> {
+  return request('/api/admin/payment-providers', {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+}
+
+export interface AdminOverviewMember {
+  id: string;
+  email: string;
+  name: string | null;
+  createdAt: string;
+  updatedAt: string;
+  entitlementsCount: number;
+}
+
+export interface AdminOverviewOrder {
+  id: string;
+  status: string;
+  buyerName: string | null;
+  buyerEmail: string | null;
+  totalCents: number;
+  createdAt: string;
+  updatedAt: string;
+  purchasesCount: number;
+  paidCount: number;
+}
+
+export interface AdminOverviewProduct {
+  id: string;
+  nome: string;
+  tipo: string;
+  status: string;
+  precoCentavos: number;
+}
+
+export interface AdminOverview {
+  members: AdminOverviewMember[];
+  orders: AdminOverviewOrder[];
+  products: AdminOverviewProduct[];
+}
+
+export interface AdminEntitlement {
+  id: string;
+  product_id: string;
+  order_id: string;
+  purchase_id: string;
+  granted_at: string;
+  status: 'pendente' | 'liberado';
+  release_at: string | null;
+  released_at: string | null;
+  productName: string;
+}
+
+export function adminOverview(): Promise<AdminOverview> {
+  return request('/api/admin/overview');
+}
+
+export function adminMemberEntitlements(memberId: string): Promise<{ entitlements: AdminEntitlement[] }> {
+  return request(`/api/admin/members/${encodeURIComponent(memberId)}/entitlements`);
+}
+
+export function adminGrantEntitlement(input: {
+  email?: string;
+  memberId?: string;
+  productId: string;
+  releaseNow?: boolean;
+  releaseInDays?: number;
+}): Promise<{ ok: boolean; granted: boolean; status?: 'pendente' | 'liberado'; memberId: string; productId: string }> {
+  return request('/api/admin/entitlements/grant', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function adminReleaseEntitlement(input: {
+  memberId: string;
+  productId: string;
+}): Promise<{ ok: boolean; released: boolean }> {
+  return request('/api/admin/entitlements/release', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function adminRevokeEntitlement(input: {
+  memberId: string;
+  productId: string;
+}): Promise<{ ok: boolean; revoked: boolean }> {
+  return request('/api/admin/entitlements/revoke', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+

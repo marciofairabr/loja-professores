@@ -297,8 +297,17 @@ export function MembersPage() {
                     </span>
                     {catalog ? <span className="text-sm text-muted">{formatBRL(catalog.precoCentavos)}</span> : null}
                   </div>
+                  {product.acessoStatus === 'pendente' ? (
+                    <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                      Acesso vinculado. Liberação total em{' '}
+                      {product.liberaEm
+                        ? new Date(product.liberaEm).toLocaleString('pt-BR')
+                        : 'até 7 dias após a compra'}
+                      .
+                    </p>
+                  ) : null}
                   <div className="mt-5 flex gap-2">
-                    {product.temArquivo ? (
+                    {product.temArquivo && product.acessoStatus !== 'pendente' ? (
                       <button
                         type="button"
                         onClick={() => setDownloadProduct(product)}
@@ -311,9 +320,13 @@ export function MembersPage() {
                         type="button"
                         disabled
                         className="inline-flex flex-1 items-center justify-center rounded-full bg-line px-4 py-2.5 text-sm font-semibold text-muted"
-                        title="Arquivo ainda não enviado"
+                        title={
+                          product.acessoStatus === 'pendente'
+                            ? 'Acesso liberado após o prazo de 7 dias'
+                            : 'Arquivo ainda não enviado'
+                        }
                       >
-                        Em breve
+                        {product.acessoStatus === 'pendente' ? 'Aguardando liberação' : 'Em breve'}
                       </button>
                     )}
                     <Link
@@ -339,3 +352,4 @@ export function MembersPage() {
     </main>
   );
 }
+
