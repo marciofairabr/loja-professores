@@ -58,7 +58,10 @@ export function migrate(db: DatabaseSync): void {
       name TEXT,
       password_hash TEXT NOT NULL,
       created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
+      updated_at TEXT NOT NULL,
+      bloqueado TEXT NOT NULL DEFAULT '0',
+      motivo_bloqueio TEXT,
+      data_bloqueio TEXT
     );
 
     CREATE TABLE IF NOT EXISTS member_sessions (
@@ -138,6 +141,9 @@ export function migrate(db: DatabaseSync): void {
   ensureColumn(db, 'entitlements', 'status', "TEXT NOT NULL DEFAULT 'liberado'");
   ensureColumn(db, 'entitlements', 'release_at', 'TEXT');
   ensureColumn(db, 'entitlements', 'released_at', 'TEXT');
+  ensureColumn(db, 'members', 'bloqueado', "TEXT NOT NULL DEFAULT '0'");
+  ensureColumn(db, 'members', 'motivo_bloqueio', 'TEXT');
+  ensureColumn(db, 'members', 'data_bloqueio', 'TEXT');
   db.exec("UPDATE entitlements SET status = 'liberado' WHERE status IS NULL OR status = ''");
   db.exec("UPDATE entitlements SET released_at = COALESCE(released_at, granted_at) WHERE status = 'liberado'");
 

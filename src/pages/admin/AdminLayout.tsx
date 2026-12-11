@@ -82,6 +82,16 @@ export function AdminLayout() {
                 Membros
               </NavLink>
               <NavLink
+                to="/admin/email"
+                className={({ isActive }) =>
+                  isActive
+                    ? 'text-sm font-semibold text-terracotta'
+                    : 'text-sm font-semibold text-muted hover:text-terracotta'
+                }
+              >
+                Email
+              </NavLink>
+              <NavLink
                 to="/admin/provedores"
                 className={({ isActive }) =>
                   isActive

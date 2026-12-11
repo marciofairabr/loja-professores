@@ -16,6 +16,11 @@ export interface AppConfig {
   maxImageMb: number;
   maxPdfMb: number;
   maxMediaMb: number;
+  smtpHost: string;
+  smtpPort: number;
+  smtpUser: string;
+  smtpPassword: string;
+  smtpFrom: string;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
@@ -37,6 +42,11 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     maxImageMb: Number(env.MAX_IMAGE_MB ?? 5),
     maxPdfMb: Number(env.MAX_PDF_MB ?? 60),
     maxMediaMb: Number(env.MAX_MEDIA_MB ?? 300),
+    smtpHost: env.SMTP_HOST ?? '',
+    smtpPort: Number(env.SMTP_PORT ?? 587),
+    smtpUser: env.SMTP_USER ?? '',
+    smtpPassword: env.SMTP_PASSWORD ?? '',
+    smtpFrom: env.SMTP_FROM ?? 'no-reply@loja-professores.com',
   };
 
   if (paymentMode === 'live' && config.adminPassword.length < 12) {

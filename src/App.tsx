@@ -53,6 +53,7 @@ export function AppRoutes() {
             <Route path="produtos/:id" element={<ProductFormPage />} />
             <Route path="rastreamento" element={<AdminTrackingPage />} />
             <Route path="provedores" element={<AdminPaymentProvidersPage />} />
+            <Route path="email" element={<AdminEmailSettingsPage />} />
             <Route path="membros" element={<AdminMembersPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />

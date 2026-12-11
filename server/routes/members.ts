@@ -273,6 +273,89 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
     return res.json({ ok: true, revoked, isWithinWindow, productId: entitlement.product_id });
   });
 
+  // Envia e-mail de confirmação de compra ao usuário
+  app.post('/api/members/confirm-purchase', (req, res) => {
+    const member = getSessionMember(deps.db, getSessionToken(req));
+    if (!member) return res.status(401).json({ error: 'n�o autenticado' });
+
+    const { productId, orderId } = req.body;
+    if (!productId || !orderId) {
+      return res.status(400).json({ error: 'productId e orderId s�o obrigat�rios' });
+    }
+
+    // Busca a entitlement ativa do membro para esse produto
+    const entitlement = deps.db
+      .prepare(
+        'SELECT id, status, release_at, granted_at, product_id FROM entitlements WHERE member_id = ? AND product_id = ? LIMIT 1',
+      )
+      .get(member.id, productId) as { id: string; status: string; release_at: string | null; granted_at: string | null; product_id: string } | undefined;
+
+    if (!entitlement) return res.status(404).json({ error: 'n�o encontrado acesso a este produto' });
+
+    // Verifica se a compra est� paga
+    const purchase = deps.db.prepare('SELECT id, status, buyer_email, buyer_name, total_cents, created_at FROM purchases WHERE order_id = ? AND status = ?').get(orderId, 'pago') as { id: string; status: string; buyer_email: string | null; buyer_name: string | null; total_cents: number; created_at: string } | undefined;
+
+    if (!purchase) return res.status(404).json({ error: 'compra n�o encontrada ou n�o paga' });
+
+    // TODO: Integrar com SMTP configurado via variaveis de ambiente
+    // Por enquanto, registra o evento de confirmação no log e retorna status
+    const confirmationDate = new Date().toLocaleString('pt-BR');
+    const productName = entitlement.product_id; // TODO: buscar nome real do produto
+
+    console.log('[Compra Confirmada]');
+    console.log('  Membro:', member.id, member.email);
+    console.log('  Produto:', productName);
+    console.log('  Pedido:', orderId);
+    console.log('  Compra:', purchase.buyer_email, purchase.buyer_name);
+    console.log('  Total:', purchase.total_cents, 'cents');
+    console.log('  Data:', confirmationDate);
+
+    return res.json({
+      ok: true,
+      message: 'Compra registrada com sucesso',
+      confirmationDate,
+      productId: entitlement.product_id,
+      purchaseId: purchase.id,
+    });
+  });
+
+  // Bloqueia/desbloqueia e-mail de usuário na área administrativa
+  app.post('/api/admin/members/block', (req, res) => {
+    const admin = getSessionMember(deps.db, getSessionToken(req));
+    if (!admin) return res.status(401).json({ error: 'n�o autenticado' });
+
+    const { email, motivo } = req.body;
+    if (!email) return res.status(400).json({ error: 'e-mail é obrigatório' });
+
+    const now = new Date().toISOString();
+    const bloqueado = '1';
+    const data_bloqueio = now;
+
+    // Atualiza a tabela de usuários
+    const result = deps.db
+      .prepare(
+        'UPDATE members SET bloqueado = ?, motivo_bloqueio = ?, data_bloqueio = ? WHERE email = ?',
+      )
+      .run(bloqueado, motivo, data_bloqueio, email);
+
+    const updated = result.changes > 0;
+
+    if (!updated) return res.status(404).json({ error: 'usuário n�o encontrado' });
+
+    // Se bloquear, também pode revogar acessos ativos
+    if (bloqueado === '1' && motivo) {
+      const entitlements = deps.db
+        .prepare('SELECT id, product_id FROM entitlements WHERE member_id IN (SELECT id FROM members WHERE email = ?)')
+        .all(email) as { id: string; product_id: string }[];
+
+      for (const ent of entitlements) {
+        deps.db.prepare('DELETE FROM entitlements WHERE id = ?').run(ent.id);
+      }
+    }
+
+    return res.json({ ok: true, updated, bloqueado, motivo, data: data_bloqueio });
+  });
+
   app.get('/api/members/library', (req, res) => {
     const member = getSessionMember(deps.db, getSessionToken(req));
     if (!member) return res.status(401).json({ error: 'não autenticado' });
