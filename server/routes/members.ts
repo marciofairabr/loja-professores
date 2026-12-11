@@ -230,6 +230,49 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
     return res.json({ member: memberPayload(member) });
   });
 
+  app.post('/api/members/cancel', (req, res) => {
+    const member = getSessionMember(deps.db, getSessionToken(req));
+    if (!member) return res.status(401).json({ error: 'não autenticado' });
+
+    const now = new Date();
+    const entitlement = deps.db
+      .prepare(
+        'SELECT id, product_id, status, release_at, granted_at FROM entitlements WHERE member_id = ? AND status = ? LIMIT 1',
+      )
+      .get(member.id, 'pendente') as { id: string; product_id: string; status: string; release_at: string | null; granted_at: string | null } | undefined;
+
+    if (!entitlement) return res.status(404).json({ error: 'nenhum acesso pendente encontrado' });
+
+    // Verifica se ainda está dentro do prazo de 7 dias a partir da granted_at
+    const grantedAt = new Date(entitlement.granted_at);
+    const sevenDaysLater = new Date(grantedAt.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const isWithinWindow = now <= sevenDaysLater;
+
+    if (!isWithinWindow) {
+      return res.status(400).json({ error: 'prazo de cancelamento expirado (7 dias após a concessão do acesso)' });
+    }
+
+    // Revoga o acesso
+    const result = deps.db
+      .prepare('DELETE FROM entitlements WHERE id = ?')
+      .run(entitlement.id);
+
+    const revoked = result.changes > 0;
+
+    // Também tenta revoger do purchases/orders se houver referência
+    if (entitlement.product_id) {
+      const purchase = deps.db.prepare('SELECT id, order_id FROM purchases WHERE product_id = ? AND order_id IS NOT NULL').get(entitlement.product_id) as { id: string; order_id: string | null } | undefined;
+      if (purchase?.order_id) {
+        deps.db.prepare('UPDATE orders SET status = ? WHERE id = ?').run('cancelado', purchase.order_id);
+      }
+    }
+
+    // Libera eventual release_at marcado para trás (limpeza)
+    releaseDueEntitlements(deps.db);
+
+    return res.json({ ok: true, revoked, isWithinWindow, productId: entitlement.product_id });
+  });
+
   app.get('/api/members/library', (req, res) => {
     const member = getSessionMember(deps.db, getSessionToken(req));
     if (!member) return res.status(401).json({ error: 'não autenticado' });
