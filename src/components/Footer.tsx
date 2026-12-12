@@ -3,36 +3,36 @@ import { ConsentPreferencesButton } from './ConsentPreferencesButton';
 
 export function Footer() {
   return (
-    <footer className="mt-20 border-t border-line bg-white/40">
+    <footer className="mt-20 border-t border-giz/15 bg-board text-giz/80">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-5">
         <div>
-          <p className="font-display text-lg font-semibold text-ink">Aula Pronta</p>
-          <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">
+          <p className="font-display text-lg font-semibold text-giz">Aula Pronta</p>
+          <p className="mt-2 max-w-xs text-sm leading-relaxed text-giz/75">
             Materiais digitais prontos para usar, feitos por professores para professores.
           </p>
         </div>
-        <div className="text-sm text-muted">
-          <p className="mb-2 font-semibold text-ink">Navegar</p>
+        <div className="text-sm text-giz/75">
+          <p className="mb-2 font-semibold text-giz">Navegar</p>
           <ul className="space-y-1">
             <li>
-              <Link className="hover:text-terracotta" to="/">
+              <Link className="hover:text-chalk" to="/">
                 Catálogo
               </Link>
             </li>
             <li>
-              <Link className="hover:text-terracotta" to="/membros">
+              <Link className="hover:text-chalk" to="/membros">
                 Área de membros
               </Link>
             </li>
             <li>
-              <Link className="hover:text-terracotta" to="/carrinho">
+              <Link className="hover:text-chalk" to="/carrinho">
                 Carrinho
               </Link>
             </li>
           </ul>
         </div>
-        <div className="text-sm text-muted sm:border-l sm:border-line sm:pl-6 lg:border-x lg:px-5">
-          <p className="mb-2 font-semibold text-ink">Site Seguro, blindado</p>
+        <div className="text-sm text-giz/75 sm:border-l sm:border-giz/15 sm:pl-6 lg:border-x lg:px-5">
+          <p className="mb-2 font-semibold text-giz">Site Seguro, blindado</p>
           <div className="flex items-start gap-3">
             <svg
               aria-hidden="true"
@@ -42,7 +42,7 @@ export function Footer() {
               strokeWidth="1.6"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="mt-0.5 h-7 w-7 shrink-0 text-forest"
+              className="mt-0.5 h-7 w-7 shrink-0 text-chalk"
             >
               <path d="M12 3l7 3v5c0 4.2-2.8 7.6-7 9-4.2-1.4-7-4.8-7-9V6l7-3z" />
               <path d="M9 12l2 2 4-4" />
@@ -52,33 +52,33 @@ export function Footer() {
             </p>
           </div>
         </div>
-        <div className="text-sm text-muted">
-          <p className="mb-2 font-semibold text-ink">Legal</p>
+        <div className="text-sm text-giz/75">
+          <p className="mb-2 font-semibold text-giz">Legal</p>
           <ul className="space-y-1">
             <li>
-              <Link className="hover:text-terracotta" to="/privacidade">
+              <Link className="hover:text-chalk" to="/privacidade">
                 Termos de privacidade
               </Link>
             </li>
             <li>
-              <Link className="hover:text-terracotta" to="/termos-de-uso">
+              <Link className="hover:text-chalk" to="/termos-de-uso">
                 Termos de uso
               </Link>
             </li>
             <li>
-              <ConsentPreferencesButton />
+              <ConsentPreferencesButton className="hover:text-chalk" />
             </li>
           </ul>
         </div>
-        <div className="text-sm text-muted">
-          <p className="mb-2 font-semibold text-ink">Pagamento</p>
+        <div className="text-sm text-giz/75">
+          <p className="mb-2 font-semibold text-giz">Pagamento</p>
           <p className="leading-relaxed">
             Compra processada com segurança pela Kiwify e pela Hotmart. O acesso ao material chega por
             e-mail após a confirmação.
           </p>
         </div>
       </div>
-      <div className="border-t border-line px-4 py-4 text-center text-xs text-muted">
+      <div className="border-t border-giz/15 px-4 py-4 text-center text-xs text-giz/75">
         © {new Date().getFullYear()} Aula Pronta. Todos os direitos reservados.
       </div>
     </footer>

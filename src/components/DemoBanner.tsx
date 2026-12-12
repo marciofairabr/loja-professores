@@ -23,7 +23,7 @@ export function DemoBanner() {
   return (
     <div
       role="status"
-      className="bg-terracotta px-4 py-2 text-center text-sm font-medium text-white"
+      className="bg-chalk px-4 py-2 text-center text-sm font-medium text-board-deep"
     >
       Ambiente de demonstração — nenhuma cobrança real é feita.
     </div>

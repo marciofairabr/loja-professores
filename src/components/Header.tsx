@@ -3,18 +3,18 @@ import { useCart } from '../context/CartContext';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-full px-3 py-2 text-sm font-medium transition-colors ${
-    isActive ? 'bg-line/60 font-semibold text-ink' : 'text-muted hover:text-ink'
+    isActive ? 'bg-white/15 font-semibold text-white' : 'text-giz/75 hover:text-white'
   }`;
 
 export function Header() {
   const { count } = useCart();
 
   return (
-    <header className="border-b border-line bg-paper/85 backdrop-blur">
+    <header className="border-b border-board-deep bg-board text-giz">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
         <Link to="/" className="group flex items-baseline gap-2" aria-label="Aula Pronta, ir ao catálogo">
-          <span className="font-display text-2xl font-semibold tracking-tight text-ink">Aula Pronta</span>
-          <span className="hidden text-xs uppercase tracking-[0.18em] text-muted sm:inline">
+          <span className="font-display text-2xl font-semibold tracking-tight text-giz">Aula Pronta</span>
+          <span className="hidden text-sm font-medium text-giz/70 sm:inline">
             para professores
           </span>
         </Link>
@@ -31,8 +31,8 @@ export function Header() {
             className={({ isActive }) =>
               `relative inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
                 isActive
-                  ? 'border-terracotta text-terracotta'
-                  : 'border-line text-ink hover:border-terracotta hover:text-terracotta'
+                  ? 'border-chalk text-chalk'
+                  : 'border-giz/30 text-giz hover:border-chalk'
               }`
             }
             aria-label={`Carrinho, ${count} ${count === 1 ? 'item' : 'itens'}`}
@@ -40,7 +40,7 @@ export function Header() {
             Carrinho
             <span
               aria-hidden="true"
-              className="inline-flex min-w-6 items-center justify-center rounded-full bg-terracotta px-1.5 text-xs font-bold text-white"
+              className="inline-flex min-w-6 items-center justify-center rounded-full bg-chalk px-1.5 text-xs font-bold text-board-deep"
             >
               {count}
             </span>
