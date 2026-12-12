@@ -1,10 +1,13 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { lookupPurchaseEmail, memberLibrary, memberLogin, memberLogout, memberSetPassword, type LibraryProduct, type Member } from '../lib/api';
+import { consentSnapshot, getPendingConversions, lookupPurchaseEmail, memberLibrary, memberLogin, memberLogout, memberSetPassword, reportConversionSent, type LibraryProduct, type Member } from '../lib/api';
 import { loadLastOrder } from '../lib/lastOrder';
 import { formatBRL } from '../lib/money';
 import { SUBJECT_LABELS, YEAR_LABELS } from '../lib/catalog';
+import { trackPurchaseConversion } from '../lib/tracking';
 import { useCatalog } from '../context/CatalogContext';
+import { useConsent } from '../context/ConsentContext';
+import { useTracking } from '../context/TrackingContext';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { MemberDownloadDialog } from '../components/MemberDownloadDialog';
 
@@ -15,6 +18,8 @@ export function MembersPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { products: catalogProducts } = useCatalog();
+  const { trackPurchase, ready } = useTracking();
+  const { consent } = useConsent();
   const params = new URLSearchParams(location.search);
   const initialMode: Mode = params.get('ativar') === '1' ? 'activate' : 'login';
 
@@ -35,6 +40,8 @@ export function MembersPage() {
   // Espelha emailTouched para a resposta assíncrona não sobrescrever digitação feita durante a consulta.
   const emailTouchedRef = useRef(false);
   const switchedFor = useRef<Set<string>>(new Set());
+  // Uma busca+disparo por membro+consentimento: aceitar o banner aqui muda a chave e dispara as restantes.
+  const pendingFiredFor = useRef<string | null>(null);
 
   async function refreshLibrary() {
     const data = await memberLibrary();
@@ -60,6 +67,33 @@ export function MembersPage() {
       active = false;
     };
   }, []);
+
+  const memberId = member?.id ?? null;
+
+  useEffect(() => {
+    if (!memberId || !ready) return;
+    const key = `${memberId}|${consent ? `${consent.analise}:${consent.marketing}` : 'undecided'}`;
+    if (pendingFiredFor.current === key) return;
+    pendingFiredFor.current = key;
+    getPendingConversions()
+      .then((data) => {
+        for (const item of data.orders) {
+          trackPurchaseConversion(trackPurchase, item.order, {
+            only: item.platforms,
+            onPlatformSent: (platform) => {
+              reportConversionSent({
+                orderId: item.order.id,
+                platform,
+                consent: consentSnapshot(consent),
+              }).catch(() => {});
+            },
+          });
+        }
+      })
+      .catch(() => {
+        // Falha silenciosa: as pendências seguem no servidor para a próxima entrada.
+      });
+  }, [memberId, trackPurchase, ready, consent]);
 
   useEffect(() => {
     const trimmed = orderId.trim();

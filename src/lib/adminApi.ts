@@ -1,5 +1,5 @@
 ﻿import type { ProductDraft, ProductFile, ProductRecord } from '../../shared/catalog/schema';
-import type { ProductPreviewView, TrackingSettings } from '../../shared/types';
+import type { ProductPreviewView, PurchasePlatform, TrackingSettings } from '../../shared/types';
 
 export interface AdminIssue {
   path: string;
@@ -226,6 +226,45 @@ export function adminOverview(): Promise<AdminOverview> {
 
 export function adminMemberEntitlements(memberId: string): Promise<{ entitlements: AdminEntitlement[] }> {
   return request(`/api/admin/members/${encodeURIComponent(memberId)}/entitlements`);
+}
+
+export interface MemberTrackingSummary {
+  orderId: string;
+  orderStatus: string | null;
+  firstPurchase: boolean | null;
+  consentAnalise: boolean | null;
+  consentMarketing: boolean | null;
+  funnelEvents: { event: string; at: string }[];
+  platforms: Record<PurchasePlatform, { status: string; sentAt: string | null }>;
+  createdAt: string;
+}
+
+export interface MemberTrackingHistoryEntry {
+  id: number;
+  orderId: string | null;
+  sessionId: string | null;
+  email: string | null;
+  kind: string;
+  platform: string | null;
+  providers: string[];
+  funnelEvents: { event: string; at: string }[];
+  consentAnalise: boolean | null;
+  consentMarketing: boolean | null;
+  firstPurchase: boolean | null;
+  detail: Record<PurchasePlatform, { status: string; sentAt: string | null }>;
+  createdAt: string;
+}
+
+export type MemberHistoryEntry = MemberTrackingHistoryEntry;
+
+export interface MemberTrackingResponse {
+  tracking: MemberTrackingSummary[];
+  history: MemberHistoryEntry[];
+  configured: Record<PurchasePlatform, boolean>;
+}
+
+export function getMemberTracking(memberId: string): Promise<MemberTrackingResponse> {
+  return request(`/api/admin/members/${encodeURIComponent(memberId)}/tracking`);
 }
 
 export function adminGrantEntitlement(input: {

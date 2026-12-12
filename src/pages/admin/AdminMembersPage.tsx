@@ -3,12 +3,16 @@ import {
   type AdminEntitlement,
   type AdminOverview,
   type AdminOverviewMember,
+  type MemberHistoryEntry,
+  type MemberTrackingSummary,
   adminGrantEntitlement,
   adminMemberEntitlements,
   adminOverview,
   adminReleaseEntitlement,
   adminRevokeEntitlement,
+  getMemberTracking,
 } from '../../lib/adminApi';
+import type { PurchasePlatform } from '../../../shared/types';
 import { formatBRL } from '../../lib/money';
 
 type ReleaseMode = 'imediato' | '7dias';
@@ -49,6 +53,38 @@ const ORDER_STATUS_LABELS: Record<string, string> = {
   abandonado: 'Abandonado',
 };
 
+const PLATFORM_LABELS: Record<PurchasePlatform, string> = {
+  meta: 'Meta',
+  ga4: 'GA4',
+  ads: 'Ads',
+};
+
+const PLATFORMS: PurchasePlatform[] = ['meta', 'ga4', 'ads'];
+
+const HISTORY_KIND_LABELS: Record<string, string> = {
+  funil: 'Funil',
+  pagamento: 'Pagamento',
+  conversao: 'Conversão',
+  cancelamento: 'Cancelamento',
+};
+
+function consentLabel(value: boolean | null): string {
+  if (value === null) return 'Não decidido';
+  return value ? 'Aceito' : 'Recusado';
+}
+
+function platformStatusLabel(
+  platform: PurchasePlatform,
+  configured: Record<PurchasePlatform, boolean>,
+  info: { status: string; sentAt: string | null },
+): string {
+  if (!configured[platform]) return 'Não configurada';
+  if (info.status === 'enviada') return `Enviada em ${formatDateTime(info.sentAt)}`;
+  if (info.status === 'pendente') return 'Pendente';
+  if (info.status === 'cancelada') return 'Cancelada';
+  return info.status;
+}
+
 export function AdminMembersPage() {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +93,9 @@ export function AdminMembersPage() {
   const [selected, setSelected] = useState<AdminOverviewMember | null>(null);
   const [entitlements, setEntitlements] = useState<AdminEntitlement[] | null>(null);
   const [entitlementsError, setEntitlementsError] = useState<string | null>(null);
+  const [trackingRecords, setTrackingRecords] = useState<MemberTrackingSummary[] | null>(null);
+  const [trackingHistory, setTrackingHistory] = useState<MemberHistoryEntry[] | null>(null);
+  const [trackingConfigured, setTrackingConfigured] = useState<Record<PurchasePlatform, boolean> | null>(null);
   const [grantProductId, setGrantProductId] = useState('');
   const [grantMode, setGrantMode] = useState<ReleaseMode>('imediato');
   const [emailToGrant, setEmailToGrant] = useState('');
@@ -137,6 +176,30 @@ export function AdminMembersPage() {
       setEmailProductId(overview.products[0].id);
     }
   }, [overview, emailProductId]);
+
+  const loadTracking = useCallback(async (memberId: string) => {
+    try {
+      const data = await getMemberTracking(memberId);
+      setTrackingRecords(data.tracking ?? []);
+      setTrackingHistory(data.history ?? []);
+      setTrackingConfigured(data.configured ?? { meta: false, ga4: false, ads: false });
+    } catch {
+      // Falha ao carregar o rastreamento: mostra o estado vazio, sem quebrar o painel.
+      setTrackingRecords([]);
+      setTrackingHistory([]);
+      setTrackingConfigured({ meta: false, ga4: false, ads: false });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!selected) {
+      setTrackingRecords(null);
+      setTrackingHistory(null);
+      setTrackingConfigured(null);
+      return;
+    }
+    void loadTracking(selected.id);
+  }, [selected, loadTracking]);
 
   const stats = useMemo(() => {
     const members = overview?.members ?? [];
@@ -448,6 +511,90 @@ export function AdminMembersPage() {
               <li className="py-3 text-sm text-muted">Nenhum acesso vinculado ainda.</li>
             ) : null}
           </ul>
+
+          <section className="mt-6 border-t border-line pt-5" aria-labelledby="rastreamento">
+            <h3 id="rastreamento" className="font-display text-lg font-semibold text-ink">
+              Rastreamento
+            </h3>
+            {(trackingRecords ?? []).length > 0 ? (
+              <ul className="mt-3 space-y-3">
+                {(trackingRecords ?? []).map((record) => (
+                  <li
+                    key={record.orderId}
+                    className="rounded-2xl border border-line bg-paper/60 px-4 py-3"
+                  >
+                    <p className="font-mono text-xs text-muted" title={record.orderId}>
+                      {record.orderId.slice(0, 8)}
+                    </p>
+                    <div className="mt-2 space-y-1 text-sm text-muted">
+                      <p>
+                        Pedido:{' '}
+                        {record.orderStatus
+                          ? (ORDER_STATUS_LABELS[record.orderStatus] ?? record.orderStatus)
+                          : '—'}
+                      </p>
+                      <p>
+                        Primeira compra:{' '}
+                        {record.firstPurchase === null ? '—' : record.firstPurchase ? 'Sim' : 'Não'}
+                      </p>
+                      <p>
+                        Consentimento: Análise: {consentLabel(record.consentAnalise)} · Marketing:{' '}
+                        {consentLabel(record.consentMarketing)}
+                      </p>
+                      <p>
+                        Funil:{' '}
+                        {record.funnelEvents.length > 0
+                          ? record.funnelEvents.map((event) => event.event).join(' → ')
+                          : 'Sem eventos registrados'}
+                      </p>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {PLATFORMS.map((platform) => (
+                        <span
+                          key={platform}
+                          className="rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-ink"
+                        >
+                          {PLATFORM_LABELS[platform]}:{' '}
+                          {platformStatusLabel(
+                            platform,
+                            trackingConfigured ?? { meta: false, ga4: false, ads: false },
+                            record.platforms[platform],
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (trackingHistory ?? []).length === 0 ? (
+              <p className="mt-2 text-sm text-muted">
+                Nenhum registro de rastreamento para este membro.
+              </p>
+            ) : null}
+
+            {(trackingHistory ?? []).length > 0 ? (
+              <div className="mt-5">
+                <h4 className="text-sm font-semibold text-ink">Histórico</h4>
+                <ul className="mt-2 space-y-2">
+                  {(trackingHistory ?? []).map((entry) => (
+                    <li key={entry.id} className="text-sm text-muted">
+                      <span className="font-medium text-ink">
+                        {formatDateTime(entry.createdAt)}
+                      </span>
+                      {` · ${HISTORY_KIND_LABELS[entry.kind] ?? entry.kind}`}
+                      {entry.platform
+                        ? ` · ${PLATFORM_LABELS[entry.platform as PurchasePlatform] ?? entry.platform}`
+                        : ''}
+                      {entry.providers.length > 0 ? ` · ${entry.providers.join(', ')}` : ''}
+                      {entry.funnelEvents.length > 0
+                        ? ` · Funil: ${entry.funnelEvents.map((event) => event.event).join(' → ')}`
+                        : ''}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </section>
 
           <div className="mt-5 flex flex-wrap items-end gap-3 border-t border-line pt-5">
             <label className="text-sm text-muted">

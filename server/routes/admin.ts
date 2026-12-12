@@ -42,6 +42,7 @@ import {
   updateProductRecord,
 } from '../products';
 import {
+  buildPublicTracking,
   getTrackingSettings,
   saveTrackingSettings,
   trackingInputSchema,
@@ -362,7 +363,16 @@ export function registerAdminRoutes(app: Express, { db, config }: AdminDeps): vo
 
   router.get('/members/:id/tracking', (req: Request, res: Response) => {
     const { tracking, history } = trackingForMember(db, String(req.params.id));
-    return res.json({ tracking, history });
+    const publicSettings = buildPublicTracking(getTrackingSettings(db));
+    return res.json({
+      tracking,
+      history,
+      configured: {
+        meta: Boolean(publicSettings.metaPixelId),
+        ga4: Boolean(publicSettings.ga4Id),
+        ads: Boolean(publicSettings.googleAds?.id && publicSettings.googleAds?.rotulo),
+      },
+    });
   });
 
   router.post('/entitlements/grant', (req: Request, res: Response) => {
