@@ -4,7 +4,7 @@ import { useCart } from '../context/CartContext';
 import { useConsent } from '../context/ConsentContext';
 import { useTracking } from '../context/TrackingContext';
 import { consentSnapshot, reportFunnel } from '../lib/api';
-import { SUBJECT_LABELS, YEAR_LABELS } from '../lib/catalog';
+import { SUBJECT_COLORS, SUBJECT_LABELS, YEAR_LABELS } from '../lib/catalog';
 import { formatBRL } from '../lib/money';
 import { getFunnelEvents, getFunnelSessionId } from '../lib/tracking';
 import { ProductCover } from './ProductCover';
@@ -22,8 +22,13 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <article
       data-testid="product-card"
-      className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white/70 p-3 transition-shadow hover:shadow-lg"
+      className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white/70 p-3 transition-shadow hover:shadow-lg"
     >
+      <div
+        aria-hidden="true"
+        className="-mx-3 -mt-3 mb-3 h-1.5"
+        style={{ backgroundColor: SUBJECT_COLORS[product.materia] }}
+      />
       <Link
         to={`/produto/${product.slug}`}
         className="relative block overflow-hidden rounded-xl"
@@ -35,7 +40,7 @@ export function ProductCard({ product }: { product: Product }) {
           className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
         {product.selo ? (
-          <span className="absolute left-3 top-3 rounded-full bg-ink px-3 py-1 text-xs font-semibold uppercase tracking-wide text-paper">
+          <span className="absolute left-3 top-3 -rotate-3 rounded-full bg-chalk px-3 py-1 text-xs font-bold uppercase tracking-wide text-board-deep shadow-sm">
             {product.selo}
           </span>
         ) : null}

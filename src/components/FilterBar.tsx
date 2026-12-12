@@ -1,7 +1,67 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { SchoolYear, Subject } from '../../shared/types';
-import { SUBJECTS, SUBJECT_LABELS, YEARS, YEAR_LABELS, type SortOption } from '../lib/catalog';
+import {
+  SUBJECTS,
+  SUBJECT_COLORS,
+  SUBJECT_LABELS,
+  YEARS,
+  YEAR_LABELS,
+  type SortOption,
+} from '../lib/catalog';
+
+export function SubjectPills() {
+  const [params, setParams] = useSearchParams();
+  const materia = params.get('materia') as Subject | null;
+
+  function update(key: string, value: string | null) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
+
+  function toggleSubject(subject: Subject) {
+    update('materia', materia === subject ? null : subject);
+  }
+
+  return (
+    <div className="mt-8 flex flex-wrap gap-2">
+      <button
+        type="button"
+        aria-pressed={!materia}
+        onClick={() => update('materia', null)}
+        className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors ${
+          !materia
+            ? 'border-transparent bg-giz font-semibold text-board'
+            : 'border-giz/30 font-medium text-giz/85 hover:border-chalk hover:text-white'
+        }`}
+      >
+        Todas as matérias
+      </button>
+      {SUBJECTS.map((subject) => (
+        <button
+          key={subject}
+          type="button"
+          aria-pressed={materia === subject}
+          onClick={() => toggleSubject(subject)}
+          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors ${
+            materia === subject
+              ? 'border-transparent bg-giz font-semibold text-board'
+              : 'border-giz/30 font-medium text-giz/85 hover:border-chalk hover:text-white'
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className="h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: SUBJECT_COLORS[subject] }}
+          />
+          {SUBJECT_LABELS[subject]}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: 'relevancia', label: 'Relevância' },
@@ -28,10 +88,6 @@ export function FilterBar() {
     setParams(next, { replace: true });
   }
 
-  function toggleSubject(subject: Subject) {
-    update('materia', materia === subject ? null : subject);
-  }
-
   function commitSearch(value: string) {
     setSearch(value);
     update('q', value.trim() || null);
@@ -41,36 +97,6 @@ export function FilterBar() {
 
   return (
     <section aria-label="Filtros do catálogo" className="space-y-6">
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          aria-pressed={!materia}
-          onClick={() => update('materia', null)}
-          className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
-            !materia
-              ? 'border-ink bg-ink text-paper'
-              : 'border-line bg-white/60 text-muted hover:border-terracotta hover:text-terracotta'
-          }`}
-        >
-          Todas as matérias
-        </button>
-        {SUBJECTS.map((subject) => (
-          <button
-            key={subject}
-            type="button"
-            aria-pressed={materia === subject}
-            onClick={() => toggleSubject(subject)}
-            className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
-              materia === subject
-                ? 'border-ink bg-ink text-paper'
-                : 'border-line bg-white/60 text-muted hover:border-terracotta hover:text-terracotta'
-            }`}
-          >
-            {SUBJECT_LABELS[subject]}
-          </button>
-        ))}
-      </div>
-
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto]">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="busca" className="text-xs font-semibold uppercase tracking-wide text-muted">

@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import type { SchoolYear, Subject } from '../../shared/types';
-import { FilterBar } from '../components/FilterBar';
+import { FilterBar, SubjectPills } from '../components/FilterBar';
 import { ProductCard } from '../components/ProductCard';
 import { useCatalog } from '../context/CatalogContext';
 import { filterProducts, sortProducts, type SortOption } from '../lib/catalog';
@@ -19,33 +19,45 @@ export function CatalogPage() {
 
   return (
     <main>
-      <section className="border-b border-line bg-white/40">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-terracotta">
-            Materiais digitais para professores
+      <section className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-8">
+        <div
+          className="relative overflow-hidden rounded-3xl bg-board px-6 py-12 sm:px-10 sm:py-16"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(0deg, rgba(247,243,232,0.05) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(247,243,232,0.04) 0 1px, transparent 1px 28px), radial-gradient(120% 120% at 20% 0%, rgba(255,255,255,0.08), transparent 55%)',
+          }}
+        >
+          <p
+            aria-hidden="true"
+            className="absolute right-8 top-8 hidden -rotate-6 font-hand text-2xl text-chalk xl:block"
+          >
+            feito à mão, pronto pra sua aula
           </p>
-          <h1 className="mt-4 max-w-3xl font-display text-4xl font-semibold leading-[1.05] text-ink sm:text-6xl">
-            Sua próxima aula já está pronta.
+          <h1 className="max-w-3xl font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-giz sm:text-5xl lg:text-6xl">
+            <span className="bg-[linear-gradient(transparent_64%,rgba(242,201,76,0.45)_64%)]">
+              Sua próxima aula já está pronta.
+            </span>
           </h1>
-          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted">
+          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-giz/80">
             Planos de aula, slides e bancos de questões alinhados à BNCC, organizados por matéria e ano.
             Baixe, adapte e use na sala de aula hoje mesmo.
           </p>
-          <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-sm font-medium text-ink">
+          <SubjectPills />
+          <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-sm font-medium text-giz/80">
             <li className="flex items-center gap-2">
-              <span aria-hidden="true" className="text-forest">
+              <span aria-hidden="true" className="text-chalk">
                 ✓
               </span>
               Material pronto para usar
             </li>
             <li className="flex items-center gap-2">
-              <span aria-hidden="true" className="text-forest">
+              <span aria-hidden="true" className="text-chalk">
                 ✓
               </span>
               Arquivos editáveis
             </li>
             <li className="flex items-center gap-2">
-              <span aria-hidden="true" className="text-forest">
+              <span aria-hidden="true" className="text-chalk">
                 ✓
               </span>
               Pagamento seguro pela Kiwify e Hotmart
