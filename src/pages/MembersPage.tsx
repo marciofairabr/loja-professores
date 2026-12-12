@@ -180,7 +180,7 @@ export function MembersPage() {
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="grid gap-8 lg:grid-cols-[1fr_420px]">
           <section className="rounded-3xl border border-line bg-white/70 p-8">
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-terracotta">Área de membros</p>
+            <p className="text-sm font-semibold text-terracotta">Área de membros</p>
             <h1 className="mt-3 font-display text-4xl font-semibold leading-tight text-ink">
               Seus infoprodutos e ebooks, em um só lugar.
             </h1>
@@ -315,7 +315,7 @@ export function MembersPage() {
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-terracotta">Área de membros</p>
+          <p className="text-sm font-semibold text-terracotta">Área de membros</p>
           <h1 className="mt-3 font-display text-4xl font-semibold text-ink">
             Olá{member.name ? `, ${member.name.split(' ')[0]}` : ''}!
           </h1>

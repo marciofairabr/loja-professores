@@ -164,7 +164,7 @@ export function ThankYouPage() {
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
-      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-terracotta">
+      <p className="text-sm font-semibold text-terracotta">
         {allPaid ? 'Obrigado pela compra' : 'Pedido recebido'}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">

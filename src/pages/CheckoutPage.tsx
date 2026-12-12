@@ -178,7 +178,7 @@ export function CheckoutPage() {
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
-      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-terracotta">Checkout</p>
+      <p className="text-sm font-semibold text-terracotta">Checkout</p>
       <h1 className="mt-3 font-display text-4xl font-semibold text-ink">Falta pouco para a sua aula</h1>
       <p className="mt-3 max-w-2xl leading-relaxed text-muted">
         Cada material é finalizado no site da plataforma que o vende. Pode haver mais de uma etapa

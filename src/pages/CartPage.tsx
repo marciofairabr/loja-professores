@@ -26,7 +26,7 @@ export function CartPage() {
   if (items.length === 0) {
     return (
       <main className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-terracotta">Carrinho</p>
+        <p className="text-sm font-semibold text-terracotta">Carrinho</p>
         <h1 className="mt-4 font-display text-4xl font-semibold text-ink">Seu carrinho está vazio</h1>
         <p className="mt-4 text-lg leading-relaxed text-muted">
           Explore o catálogo e escolha os materiais que vão economizar o seu próximo domingo.

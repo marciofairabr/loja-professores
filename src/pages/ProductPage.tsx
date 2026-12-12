@@ -7,7 +7,7 @@ import { useCatalog } from '../context/CatalogContext';
 import { useConsent } from '../context/ConsentContext';
 import { useTracking } from '../context/TrackingContext';
 import { consentSnapshot, getProductPreview, reportFunnel } from '../lib/api';
-import { getProductBySlug, SUBJECT_LABELS, YEAR_LABELS } from '../lib/catalog';
+import { getProductBySlug, SUBJECT_COLORS, SUBJECT_LABELS, YEAR_LABELS } from '../lib/catalog';
 import { formatBRL } from '../lib/money';
 import { getFunnelEvents, getFunnelSessionId } from '../lib/tracking';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
@@ -124,8 +124,15 @@ export function ProductPage() {
         </div>
 
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-terracotta">
-            {SUBJECT_LABELS[product.materia]} · {YEAR_LABELS[product.anoEscolar]}
+          <p className="flex items-center gap-2 text-sm font-semibold text-terracotta">
+            <span
+              aria-hidden="true"
+              className="h-2.5 w-2.5 rounded-full"
+              style={{ backgroundColor: SUBJECT_COLORS[product.materia] }}
+            />
+            <span>
+              {SUBJECT_LABELS[product.materia]} · {YEAR_LABELS[product.anoEscolar]}
+            </span>
           </p>
           <h1 className="mt-3 font-display text-3xl font-semibold leading-tight text-ink sm:text-4xl">
             {product.nome}
