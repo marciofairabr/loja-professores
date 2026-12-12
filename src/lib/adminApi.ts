@@ -143,6 +143,35 @@ export function adminUpdateSiteSettings(input: SiteSettings): Promise<SiteSettin
     body: JSON.stringify(input),
   });
 }
+
+export interface AdminEmailSettingsView {
+  smtpHost: string;
+  smtpPort: number;
+  smtpUser: string;
+  smtpFrom: string;
+  hasPassword: boolean;
+}
+
+export interface AdminEmailSettingsInput {
+  smtpHost: string;
+  smtpPort: number;
+  smtpUser: string;
+  smtpPassword: string;
+  smtpFrom: string;
+}
+
+export function adminGetEmailSettings(): Promise<AdminEmailSettingsView> {
+  return request('/api/admin/email-settings');
+}
+
+export function adminUpdateEmailSettings(
+  input: AdminEmailSettingsInput,
+): Promise<AdminEmailSettingsView> {
+  return request('/api/admin/email-settings', {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+}
 export interface AdminPaymentProvider {
   id: 'kiwify' | 'hotmart' | 'testenovoprovedor';
   nome: string;

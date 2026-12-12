@@ -54,6 +54,11 @@ import {
   siteSettingsInputSchema,
 } from '../siteSettings';
 import {
+  emailSettingsInputSchema,
+  getEmailSettingsView,
+  saveEmailSettings,
+} from '../emailSettings';
+import {
   getPaymentProvidersSettings,
   publicPaymentProvidersSettings,
   savePaymentProvidersSettings,
@@ -203,6 +208,18 @@ export function registerAdminRoutes(app: Express, { db, config }: AdminDeps): vo
       return res.status(400).json({ error: 'dados inválidos', issues: parsed.error.issues });
     }
     return res.json(saveSiteSettings(db, parsed.data));
+  });
+
+  router.get('/email-settings', (_req: Request, res: Response) => {
+    res.json(getEmailSettingsView(db, config));
+  });
+
+  router.put('/email-settings', (req: Request, res: Response) => {
+    const parsed = emailSettingsInputSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'dados inválidos', issues: parsed.error.issues });
+    }
+    return res.json(saveEmailSettings(db, config, parsed.data));
   });
 
   router.get('/products/:id', (req: Request, res: Response) => {
