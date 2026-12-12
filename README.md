@@ -51,6 +51,28 @@ npm run build     # checagem de tipos + build de produção
 npm start         # sobe apenas a API (modo produção com NODE_ENV=production)
 ```
 
+## Watchdog (verificação automática a cada 180s)
+
+Com o site no ar, um watchdog pode reiniciá-lo sozinho se ele cair:
+
+```bash
+npm run watchdog   # primeiro plano; Ctrl+C para parar
+```
+
+A cada 180 segundos ele verifica o site HTTPS (5173), a API (`/api/health`,
+3001) e o proxy; com falha confirmada numa segunda checagem (10s depois),
+ele encerra os processos do projeto e sobe `npm run dev` de novo via WMI,
+registrando tudo em `logs/watchdog.log`. Para rodar em segundo plano no
+Windows (sobrevive ao fechamento do terminal), inicie via serviço WMI:
+
+```powershell
+$cmd = 'cmd.exe /c cd /d <raiz-do-projeto> && node scripts\watchdog.mjs >> <raiz-do-projeto>\logs\watchdog-console.log 2>&1'
+Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $cmd; CurrentDirectory = '<raiz-do-projeto>' }
+```
+
+Intervalo configurável com `WATCHDOG_INTERVAL_MS` (padrão `180000`).
+Para verificar uma única vez: `$env:WATCHDOG_ONCE='1'; npm run watchdog`.
+
 ## Modo demonstração
 
 O padrão é `PAYMENT_MODE=demo`. Nesse modo:
