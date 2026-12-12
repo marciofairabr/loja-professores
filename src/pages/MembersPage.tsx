@@ -305,7 +305,7 @@ export function MembersPage() {
         <div className="mt-8 rounded-2xl border border-dashed border-line bg-white/60 p-10 text-center">
           <h2 className="font-display text-2xl font-semibold text-ink">Nenhum produto liberado ainda</h2>
           <p className="mt-3 text-muted">
-            Quando o pagamento for confirmado pela Kiwify/Hotmart, seus produtos aparecem aqui automaticamente.
+            Quando o pagamento for confirmado pela Kiwify, Hotmart ou Teste Novo Provedor, seus produtos aparecem aqui automaticamente.
           </p>
           <Link
             to="/"
