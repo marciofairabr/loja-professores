@@ -1,4 +1,6 @@
-﻿import type { ProductDraft } from '../../../../shared/catalog/schema';
+﻿import { useEffect, useState } from 'react';
+import type { ProductDraft, ProductRecord } from '../../../../shared/catalog/schema';
+import { adminListProducts } from '../../../lib/adminApi';
 import { formatBRL } from '../../../lib/money';
 import type { TabProps } from './types';
 
@@ -14,8 +16,36 @@ function inputToCentavos(value: string): number {
   return Math.round(parsed * 100);
 }
 
+function providerLabel(provedor: ProductRecord['provedor']): string {
+  switch (provedor) {
+    case 'kiwify':
+      return 'Kiwify';
+    case 'hotmart':
+      return 'Hotmart';
+    case 'testenovoprovedor':
+      return 'Teste Novo Provedor';
+    default:
+      return 'sem provedor';
+  }
+}
+
 export function PriceTab({ form }: TabProps) {
   const { values, setField, errors } = form;
+  const [products, setProducts] = useState<ProductRecord[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    adminListProducts()
+      .then((list) => {
+        if (active && Array.isArray(list)) setProducts(list);
+      })
+      .catch(() => {
+        // Falha ao carregar: mantém lista vazia (selects só com “Nenhum”).
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -91,6 +121,54 @@ export function PriceTab({ form }: TabProps) {
             className={inputClass}
             placeholder="https://pay.kiwify.com.br/..."
           />
+        </Field>
+
+        <Field
+          label="Produto de upsell (opcional)"
+          htmlFor="field-upsellProductId"
+          error={errors.upsellProductId}
+        >
+          <select
+            id="field-upsellProductId"
+            value={values.upsellProductId ?? ''}
+            onChange={(event) => setField('upsellProductId', event.target.value)}
+            className={inputClass}
+          >
+            <option value="">Nenhum</option>
+            {products
+              .filter((p) => p.id !== values.id)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {`${p.nome} · ${providerLabel(p.provedor)} · ${formatBRL(p.precoCentavos)}`}
+                </option>
+              ))}
+          </select>
+          <p className="mt-1 text-xs text-muted">
+            Aparece como oferta no carrinho de quem adicionar este produto.
+          </p>
+        </Field>
+
+        <Field
+          label="Produto de downsell (opcional)"
+          htmlFor="field-downsellProductId"
+          error={errors.downsellProductId}
+        >
+          <select
+            id="field-downsellProductId"
+            value={values.downsellProductId ?? ''}
+            onChange={(event) => setField('downsellProductId', event.target.value)}
+            className={inputClass}
+          >
+            <option value="">Nenhum</option>
+            {products
+              .filter((p) => p.id !== values.id)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {`${p.nome} · ${providerLabel(p.provedor)} · ${formatBRL(p.precoCentavos)}`}
+                </option>
+              ))}
+          </select>
+          <p className="mt-1 text-xs text-muted">Aparece se o cliente recusar o upsell.</p>
         </Field>
 
         <Field
