@@ -29,7 +29,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const config: AppConfig = {
     port: Number(env.PORT ?? 3001),
     paymentMode,
-    corsOrigin: env.CORS_ORIGIN ?? 'http://localhost:5173',
+    corsOrigin: env.CORS_ORIGIN ?? 'https://localhost:5173',
     databasePath: env.DATABASE_PATH ?? './server/data/loja.db',
     demoSecret: env.DEMO_SECRET ?? 'segredo-demo',
     kiwifyWebhookSecret: env.KIWIFY_WEBHOOK_SECRET ?? '',

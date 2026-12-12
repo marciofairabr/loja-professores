@@ -33,8 +33,14 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-Isso sobe a interface Vite em <http://localhost:5173> e a API Express em
+Isso sobe a interface Vite em <https://localhost:5173> e a API Express em
 <http://localhost:3001>. O Vite faz proxy de `/api` e `/uploads` para a API.
+
+> O acesso de desenvolvimento é **HTTPS** com certificado autoassinado
+> (plugin básico do Vite): no primeiro acesso, o navegador mostra um aviso —
+> clique em **Avançado → continuar**. A API interna (3001) segue em HTTP
+> apenas local, acessada pelo proxy. Para acesso sem aviso neste PC, é
+> possível instalar um CA local confiável (mkcert) como administrador.
 
 Outros comandos:
 
@@ -58,7 +64,7 @@ O teste de fumaça cobre assinatura inválida, duplicata idempotente e a transi�
 
 ## Área administrativa
 
-O painel fica em <http://localhost:5173/admin> e usa login próprio, separado da área de membros.
+O painel fica em <https://localhost:5173/admin> e usa login próprio, separado da área de membros.
 Em modo demo, a senha é `demo-admin`. Em produção, defina `ADMIN_PASSWORD` com 12 caracteres ou
 mais; o servidor recusa subir em modo live sem essa senha.
 
@@ -218,7 +224,7 @@ Webhooks exigem uma URL pública. Em desenvolvimento, use um túnel (por exemplo
 | --- | --- | --- |
 | `PORT` | `3001` | Porta da API |
 | `PAYMENT_MODE` | `demo` | `demo` ou `live` |
-| `CORS_ORIGIN` | `http://localhost:5173` | Origem liberada para o front |
+| `CORS_ORIGIN` | `https://localhost:5173` | Origem liberada para o front |
 | `DATABASE_PATH` | `./server/data/loja.db` | Arquivo SQLite |
 | `DEMO_SECRET` | `segredo-demo` | Segredo do modo demo |
 | `CHECKOUT_REF_PARAM` | `ref` | Parâmetro de referência na URL de checkout |

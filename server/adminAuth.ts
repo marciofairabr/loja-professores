@@ -135,6 +135,13 @@ export function requireAdminMutation(config: AppConfig): RequestHandler {
     if (origin) {
       const host = req.header('host');
       const allowed = new Set<string>([config.corsOrigin]);
+      // A origem de desenvolvimento pode ser http:// ou https:// conforme o Vite;
+      // aceitar a variante de esquema da origem configurada (mesma origem local).
+      if (config.corsOrigin.startsWith('http://')) {
+        allowed.add(`https://${config.corsOrigin.slice('http://'.length)}`);
+      } else if (config.corsOrigin.startsWith('https://')) {
+        allowed.add(`http://${config.corsOrigin.slice('https://'.length)}`);
+      }
       if (host) {
         allowed.add(`http://${host}`);
         allowed.add(`https://${host}`);
