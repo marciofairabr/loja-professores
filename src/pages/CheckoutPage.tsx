@@ -2,21 +2,30 @@
 import { Link } from 'react-router-dom';
 import type { HealthView, OrderView, Provider } from '../../shared/types';
 import { useCart } from '../context/CartContext';
+import { useConsent } from '../context/ConsentContext';
 import { useTracking } from '../context/TrackingContext';
-import { createOrder, demoPay, getHealth } from '../lib/api';
+import {
+  consentSnapshot,
+  createOrder,
+  demoPay,
+  getHealth,
+  reportConversionSent,
+  reportFunnel,
+} from '../lib/api';
 import { appendRefs } from '../lib/checkout';
 import { saveLastOrder } from '../lib/lastOrder';
 import { formatBRL } from '../lib/money';
 import { redirectTo } from '../lib/navigation';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
-import { trackPurchaseConversion } from '../lib/tracking';
+import { getFunnelEvents, getFunnelSessionId, trackPurchaseConversion } from '../lib/tracking';
 
 const PROVIDER_LABEL: Record<Provider, string> = { kiwify: 'Kiwify', hotmart: 'Hotmart', testenovoprovedor: 'Teste Novo Provedor' };
 
 export function CheckoutPage() {
   useDocumentTitle('Checkout');
   const { items, state, clear } = useCart();
-  const { track } = useTracking();
+  const { track, trackPurchase } = useTracking();
+  const { consent } = useConsent();
   const [order, setOrder] = useState<OrderView | null>(null);
   const [health, setHealth] = useState<HealthView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -24,6 +33,7 @@ export function CheckoutPage() {
   const [attempt, setAttempt] = useState(0);
   const creating = useRef(false);
   const checkoutTracked = useRef<string | null>(null);
+  const funnelReported = useRef(new Set<string>());
 
   useEffect(() => {
     if (creating.current || state.items.length === 0) return;
@@ -53,25 +63,44 @@ export function CheckoutPage() {
   // para não depender de o cliente passar pela tela de confirmação.
   useEffect(() => {
     if (order?.status === 'pago') {
-      trackPurchaseConversion(track, order);
+      trackPurchaseConversion(trackPurchase, order, {
+        onPlatformSent: (platform) =>
+          reportConversionSent({
+            orderId: order.id,
+            platform,
+            consent: consentSnapshot(consent),
+          }).catch(() => {}),
+      });
     }
-  }, [order, track]);
+  }, [order, trackPurchase, consent]);
 
   useEffect(() => {
-    if (!order || checkoutTracked.current === order.id) return;
+    if (!order) return;
 
-    const sent = track('InitiateCheckout', {
-      orderId: order.id,
-      valueCents: order.totalCents,
-      items: order.purchases.map((purchase) => ({
-        id: purchase.productId,
-        nome: purchase.title,
-        precoCentavos: purchase.amountCents,
-      })),
-    });
+    if (checkoutTracked.current !== order.id) {
+      const sent = track('InitiateCheckout', {
+        orderId: order.id,
+        valueCents: order.totalCents,
+        items: order.purchases.map((purchase) => ({
+          id: purchase.productId,
+          nome: purchase.title,
+          precoCentavos: purchase.amountCents,
+        })),
+      });
 
-    if (sent) checkoutTracked.current = order.id;
-  }, [order, track]);
+      if (sent) checkoutTracked.current = order.id;
+    }
+
+    if (!funnelReported.current.has(order.id)) {
+      funnelReported.current.add(order.id);
+      reportFunnel({
+        orderId: order.id,
+        sessionId: getFunnelSessionId(),
+        events: getFunnelEvents(),
+        consent: consentSnapshot(consent),
+      }).catch(() => {});
+    }
+  }, [order, track, consent]);
 
   if (items.length === 0 && !order) {
     return (

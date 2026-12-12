@@ -4,10 +4,12 @@ import { ProductCover } from '../components/ProductCover';
 import { PreviewSection } from '../components/PreviewSection';
 import { useCart } from '../context/CartContext';
 import { useCatalog } from '../context/CatalogContext';
+import { useConsent } from '../context/ConsentContext';
 import { useTracking } from '../context/TrackingContext';
-import { getProductPreview } from '../lib/api';
+import { consentSnapshot, getProductPreview, reportFunnel } from '../lib/api';
 import { getProductBySlug, SUBJECT_LABELS, YEAR_LABELS } from '../lib/catalog';
 import { formatBRL } from '../lib/money';
+import { getFunnelEvents, getFunnelSessionId } from '../lib/tracking';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import type { ProductPreviewView } from '../../shared/types';
 import { NotFoundPage } from './NotFoundPage';
@@ -18,6 +20,7 @@ export function ProductPage() {
   const product = slug ? getProductBySlug(products, slug) : undefined;
   const { add, state } = useCart();
   const { track } = useTracking();
+  const { consent } = useConsent();
   const [justAdded, setJustAdded] = useState(false);
   const [preview, setPreview] = useState<ProductPreviewView | null>(null);
   const viewed = useRef<string | null>(null);
@@ -74,6 +77,11 @@ export function ProductPage() {
     track('AddToCart', {
       items: [{ id: product!.id, nome: product!.nome, precoCentavos: product!.precoCentavos }],
     });
+    reportFunnel({
+      sessionId: getFunnelSessionId(),
+      events: getFunnelEvents(),
+      consent: consentSnapshot(consent),
+    }).catch(() => {});
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 2200);
   }

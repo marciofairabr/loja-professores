@@ -4,7 +4,9 @@ import type {
   OrderView,
   ProductPreviewView,
   PublicTrackingSettings,
+  PurchasePlatform,
 } from '../../shared/types';
+import type { StoredConsent } from './consent';
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -55,6 +57,46 @@ export function getHealth(): Promise<HealthView> {
 
 export function getPublicTracking(): Promise<PublicTrackingSettings> {
   return request<PublicTrackingSettings>('/api/tracking');
+}
+
+export interface ConsentSnapshot {
+  decided: boolean;
+  analise: boolean | null;
+  marketing: boolean | null;
+}
+
+export function consentSnapshot(consent: StoredConsent | null): ConsentSnapshot {
+  if (!consent) return { decided: false, analise: null, marketing: null };
+  return { decided: true, analise: consent.analise, marketing: consent.marketing };
+}
+
+export function reportFunnel(input: {
+  orderId?: string;
+  sessionId?: string;
+  events: { event: string; at: string }[];
+  consent: ConsentSnapshot;
+}): Promise<void> {
+  return request<void>('/api/tracking/funnel', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function reportConversionSent(input: {
+  orderId: string;
+  platform: PurchasePlatform;
+  consent: ConsentSnapshot;
+}): Promise<void> {
+  return request<void>('/api/tracking/conversion-sent', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function getPendingConversions(): Promise<{
+  orders: { order: OrderView; platforms: PurchasePlatform[] }[];
+}> {
+  return request('/api/members/pending-conversions');
 }
 
 export interface Member {

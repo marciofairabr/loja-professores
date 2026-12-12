@@ -3,10 +3,13 @@ import { waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONSENT_STORAGE_KEY, CONSENT_VERSION } from '../src/lib/consent';
 import {
+  getFunnelEvents,
   loadGa4,
   loadMetaPixel,
   resetTracking,
+  sendPurchaseConversion,
   sendTrackingEvent,
+  wasPlatformTracked,
   wasPurchaseTracked,
   markPurchaseTracked,
   trackPurchaseConversion,
@@ -217,32 +220,160 @@ describe('conversão de compra (trackPurchaseConversion)', () => {
   };
 
   it('envia o Purchase uma única vez por pedido, com valor e itens', () => {
-    const track = vi.fn(() => true);
+    const trackPurchase = vi.fn(() => ({ meta: true, ga4: true, ads: true }));
 
-    expect(trackPurchaseConversion(track, order)).toBe(true);
-    expect(track).toHaveBeenCalledTimes(1);
-    expect(track).toHaveBeenCalledWith('Purchase', {
-      orderId: 'o9',
-      valueCents: 6780,
-      items: [
-        { id: 'matematica-8ano-funcoes', nome: 'Funções na prática', precoCentavos: 3990 },
-        { id: 'historia-6ano-antiguidade', nome: 'Antiguidade sem mistério', precoCentavos: 2790 },
-      ],
+    expect(trackPurchaseConversion(trackPurchase, order)).toEqual({
+      meta: true,
+      ga4: true,
+      ads: true,
     });
-    expect(wasPurchaseTracked('o9')).toBe(true);
+    expect(trackPurchase).toHaveBeenCalledTimes(1);
+    expect(trackPurchase).toHaveBeenCalledWith(
+      {
+        orderId: 'o9',
+        valueCents: 6780,
+        items: [
+          { id: 'matematica-8ano-funcoes', nome: 'Funções na prática', precoCentavos: 3990 },
+          { id: 'historia-6ano-antiguidade', nome: 'Antiguidade sem mistério', precoCentavos: 2790 },
+        ],
+      },
+      ['meta', 'ga4', 'ads'],
+    );
+    expect(wasPlatformTracked('o9', 'meta')).toBe(true);
+    expect(wasPlatformTracked('o9', 'ga4')).toBe(true);
+    expect(wasPlatformTracked('o9', 'ads')).toBe(true);
 
-    expect(trackPurchaseConversion(track, order)).toBe(false);
-    expect(track).toHaveBeenCalledTimes(1);
+    expect(trackPurchaseConversion(trackPurchase, order)).toEqual({
+      meta: false,
+      ga4: false,
+      ads: false,
+    });
+    expect(trackPurchase).toHaveBeenCalledTimes(1);
   });
 
   it('tenta de novo quando o envio não confirma (sem pixels/consentimento)', () => {
-    const track = vi.fn(() => false);
+    const trackPurchase = vi.fn(() => ({ meta: false, ga4: false, ads: false }));
 
-    expect(trackPurchaseConversion(track, order)).toBe(false);
-    expect(wasPurchaseTracked('o9')).toBe(false);
+    expect(trackPurchaseConversion(trackPurchase, order)).toEqual({
+      meta: false,
+      ga4: false,
+      ads: false,
+    });
+    expect(wasPlatformTracked('o9', 'meta')).toBe(false);
+    expect(wasPlatformTracked('o9', 'ga4')).toBe(false);
+    expect(wasPlatformTracked('o9', 'ads')).toBe(false);
 
-    track.mockReturnValue(true);
-    expect(trackPurchaseConversion(track, order)).toBe(true);
-    expect(track).toHaveBeenCalledTimes(2);
+    trackPurchase.mockReturnValue({ meta: true, ga4: true, ads: true });
+    expect(trackPurchaseConversion(trackPurchase, order)).toEqual({
+      meta: true,
+      ga4: true,
+      ads: true,
+    });
+    expect(trackPurchase).toHaveBeenCalledTimes(2);
+  });
+
+  it('dispara por plataforma pendente e cura o servidor para as já enviadas', () => {
+    const onPlatformSent = vi.fn();
+    const trackPurchase = vi
+      .fn()
+      .mockImplementationOnce(() => ({ meta: true, ga4: true, ads: false }))
+      .mockImplementationOnce(() => ({ meta: false, ga4: false, ads: true }))
+      .mockImplementation(() => ({ meta: true, ga4: true, ads: true }));
+
+    const first = trackPurchaseConversion(trackPurchase, order, { onPlatformSent });
+    expect(first).toEqual({ meta: true, ga4: true, ads: false });
+    expect(onPlatformSent.mock.calls).toEqual([['meta'], ['ga4']]);
+
+    onPlatformSent.mockClear();
+    const second = trackPurchaseConversion(trackPurchase, order, {
+      only: ['ads'],
+      onPlatformSent,
+    });
+    expect(second).toEqual({ meta: false, ga4: false, ads: true });
+    expect(trackPurchase).toHaveBeenLastCalledWith(expect.objectContaining({ orderId: 'o9' }), [
+      'ads',
+    ]);
+    expect(onPlatformSent.mock.calls).toEqual([['ads']]);
+
+    onPlatformSent.mockClear();
+    const callsBefore = trackPurchase.mock.calls.length;
+    const third = trackPurchaseConversion(trackPurchase, order, { onPlatformSent });
+    expect(third).toEqual({ meta: false, ga4: false, ads: false });
+    expect(trackPurchase.mock.calls).toHaveLength(callsBefore);
+    expect(onPlatformSent.mock.calls).toEqual([['meta'], ['ga4'], ['ads']]);
+  });
+});
+
+describe('envio seletivo de compra (sendPurchaseConversion) e log do funil', () => {
+  const settings = {
+    metaPixelId: '123456789012345',
+    googleAds: { id: 'AW-123456789', rotulo: 'AbC123xyz' },
+    ga4Id: 'G-ABCD1234',
+  };
+
+  it("com only:['ga4'] envia somente o GA4", () => {
+    loadMetaPixel('123456789012345');
+    loadGa4('G-ABCD1234');
+
+    const result = sendPurchaseConversion(
+      {
+        orderId: 'o1',
+        valueCents: 6980,
+        items: [{ id: 'p1', nome: 'Funções na prática', precoCentavos: 6980 }],
+      },
+      settings,
+      { marketing: true, analise: true },
+      ['ga4'],
+    );
+
+    expect(result).toEqual({ meta: false, ga4: true, ads: false });
+    expect(window.dataLayer).toContainEqual([
+      'event',
+      'purchase',
+      expect.objectContaining({ transaction_id: 'o1', value: 69.8 }),
+    ]);
+    expect(window.dataLayer).not.toContainEqual(
+      expect.arrayContaining(['event', 'conversion']),
+    );
+    expect(window.fbq?.queue).not.toContainEqual(expect.arrayContaining(['track', 'Purchase']));
+  });
+
+  it('registra no log do funil apenas envios confirmados, uma vez por chamada', () => {
+    loadMetaPixel('123456789012345');
+    loadGa4('G-ABCD1234');
+
+    const settingsFull = {
+      metaPixelId: '123456789012345',
+      googleAds: { id: 'AW-123456789', rotulo: 'AbC123xyz' },
+      ga4Id: 'G-ABCD1234',
+    };
+
+    sendTrackingEvent(
+      'ViewContent',
+      { items: [{ id: 'p1', nome: 'Material', precoCentavos: 2990 }] },
+      settingsFull,
+      { marketing: false, analise: false },
+    );
+    expect(getFunnelEvents().map((entry) => entry.event)).not.toContain('ViewContent');
+
+    sendTrackingEvent(
+      'ViewContent',
+      { items: [{ id: 'p1', nome: 'Material', precoCentavos: 2990 }] },
+      settingsFull,
+      { marketing: true, analise: true },
+    );
+    expect(getFunnelEvents()).toContainEqual({
+      event: 'ViewContent',
+      at: expect.any(String),
+    });
+
+    sendTrackingEvent(
+      'Purchase',
+      { orderId: 'o1', valueCents: 6980, items: [] },
+      settingsFull,
+      { marketing: true, analise: true },
+    );
+    const purchaseEntries = getFunnelEvents().filter((entry) => entry.event === 'Purchase');
+    expect(purchaseEntries).toHaveLength(1);
   });
 });

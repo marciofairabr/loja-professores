@@ -7,13 +7,15 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { PublicTrackingSettings } from '../../shared/types';
+import type { PublicTrackingSettings, PurchasePlatform } from '../../shared/types';
 import { getPublicTracking } from '../lib/api';
 import {
   loadGa4,
   loadGoogleAds,
   loadMetaPixel,
+  sendPurchaseConversion,
   sendTrackingEvent,
+  type PurchaseSentPlatforms,
   type TrackingEventName,
   type TrackingPayload,
 } from '../lib/tracking';
@@ -22,6 +24,7 @@ import { useConsent } from './ConsentContext';
 interface TrackingContextValue {
   ready: boolean;
   track(event: TrackingEventName, payload?: TrackingPayload): boolean;
+  trackPurchase(payload?: TrackingPayload, only?: PurchasePlatform[]): PurchaseSentPlatforms;
 }
 
 const TrackingContext = createContext<TrackingContextValue | null>(null);
@@ -79,9 +82,17 @@ export function TrackingProvider({ children }: { children: ReactNode }) {
     [settings, consent, marketing, analise],
   );
 
+  const trackPurchase = useCallback(
+    (payload: TrackingPayload = {}, only?: PurchasePlatform[]): PurchaseSentPlatforms => {
+      if (!settings || !consent) return { meta: false, ga4: false, ads: false };
+      return sendPurchaseConversion(payload, settings, { marketing, analise }, only);
+    },
+    [settings, consent, marketing, analise],
+  );
+
   const value = useMemo<TrackingContextValue>(
-    () => ({ ready: settings !== null && readyTick > 0, track }),
-    [settings, readyTick, track],
+    () => ({ ready: settings !== null && readyTick > 0, track, trackPurchase }),
+    [settings, readyTick, track, trackPurchase],
   );
 
   return <TrackingContext.Provider value={value}>{children}</TrackingContext.Provider>;

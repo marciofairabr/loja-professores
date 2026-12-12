@@ -2,8 +2,9 @@
 import { Link, useParams } from 'react-router-dom';
 import type { HealthView, OrderStatus, OrderView, PurchaseStatus } from '../../shared/types';
 import { useCart } from '../context/CartContext';
+import { useConsent } from '../context/ConsentContext';
 import { useTracking } from '../context/TrackingContext';
-import { getHealth, getOrder, demoPay } from '../lib/api';
+import { consentSnapshot, getHealth, getOrder, demoPay, reportConversionSent } from '../lib/api';
 import { appendRefs } from '../lib/checkout';
 import { loadLastOrder, saveLastOrder } from '../lib/lastOrder';
 import { formatBRL } from '../lib/money';
@@ -38,7 +39,8 @@ export function ThankYouPage() {
   useDocumentTitle('Confirmação do pedido');
   const { orderId } = useParams();
   const { clear } = useCart();
-  const { track } = useTracking();
+  const { trackPurchase } = useTracking();
+  const { consent } = useConsent();
   const [order, setOrder] = useState<OrderView | null>(null);
   const [health, setHealth] = useState<HealthView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -76,8 +78,15 @@ export function ThankYouPage() {
   useEffect(() => {
     if (!order || order.status !== 'pago') return;
 
-    trackPurchaseConversion(track, order);
-  }, [order, track]);
+    trackPurchaseConversion(trackPurchase, order, {
+      onPlatformSent: (platform) =>
+        reportConversionSent({
+          orderId: order.id,
+          platform,
+          consent: consentSnapshot(consent),
+        }).catch(() => {}),
+    });
+  }, [order, trackPurchase, consent]);
 
   useEffect(() => {
     if (!id || !hasPending) return;

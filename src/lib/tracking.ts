@@ -1,4 +1,4 @@
-import type { OrderView, PublicTrackingSettings } from '../../shared/types';
+import type { OrderView, PublicTrackingSettings, PurchasePlatform } from '../../shared/types';
 
 export type TrackingEventName =
   | 'PageView'
@@ -158,12 +158,123 @@ function ga4Params(payload: TrackingPayload): Record<string, unknown> {
   return params;
 }
 
+export interface PurchaseSentPlatforms {
+  meta: boolean;
+  ga4: boolean;
+  ads: boolean;
+}
+
+const funnelLog: { event: TrackingEventName; at: string }[] = [];
+
+function appendFunnelEvent(event: TrackingEventName): void {
+  funnelLog.push({ event, at: new Date().toISOString() });
+  while (funnelLog.length > 50) funnelLog.shift();
+}
+
+export function getFunnelEvents(): { event: TrackingEventName; at: string }[] {
+  return funnelLog.map((entry) => ({ ...entry }));
+}
+
+const FUNNEL_SESSION_KEY = 'loja:funil-sessao';
+let funnelSessionFallback: string | null = null;
+
+function createFunnelSessionId(): string {
+  try {
+    if (typeof globalThis.crypto?.randomUUID === 'function') {
+      return globalThis.crypto.randomUUID();
+    }
+  } catch {
+    // segue para o identificador alternativo abaixo
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+export function getFunnelSessionId(): string {
+  let storage: Storage | undefined;
+  try {
+    storage = globalThis.sessionStorage;
+  } catch {
+    storage = undefined;
+  }
+
+  if (storage) {
+    try {
+      const existing = storage.getItem(FUNNEL_SESSION_KEY);
+      if (existing) {
+        funnelSessionFallback = existing;
+        return existing;
+      }
+    } catch {
+      // armazenamento indisponível: usa a variável de módulo abaixo
+    }
+  }
+
+  if (!funnelSessionFallback) funnelSessionFallback = createFunnelSessionId();
+
+  if (storage) {
+    try {
+      storage.setItem(FUNNEL_SESSION_KEY, funnelSessionFallback);
+    } catch {
+      // armazenamento indisponível: a sessão segue só em memória
+    }
+  }
+
+  return funnelSessionFallback;
+}
+
+export function sendPurchaseConversion(
+  payload: TrackingPayload,
+  settings: PublicTrackingSettings,
+  permissions: TrackingPermissions,
+  only?: PurchasePlatform[],
+): PurchaseSentPlatforms {
+  const requested: PurchasePlatform[] = only?.length ? only : ['meta', 'ga4', 'ads'];
+  const result: PurchaseSentPlatforms = { meta: false, ga4: false, ads: false };
+
+  if (requested.includes('meta') && permissions.marketing && settings.metaPixelId) {
+    window.fbq?.(
+      'track',
+      'Purchase',
+      metaParams(payload),
+      payload.orderId ? { eventID: payload.orderId } : undefined,
+    );
+    result.meta = true;
+  }
+
+  if (requested.includes('ga4') && permissions.analise && settings.ga4Id) {
+    window.gtag?.('event', GA4_EVENT_NAMES.Purchase, ga4Params(payload));
+    result.ga4 = true;
+  }
+
+  if (requested.includes('ads') && permissions.marketing && settings.googleAds) {
+    const { id, rotulo } = settings.googleAds;
+    if (rotulo) {
+      window.gtag?.('event', 'conversion', {
+        send_to: `${id}/${rotulo}`,
+        value: (payload.valueCents ?? 0) / 100,
+        currency: 'BRL',
+        transaction_id: payload.orderId,
+      });
+      result.ads = true;
+    }
+  }
+
+  if (result.meta || result.ga4 || result.ads) appendFunnelEvent('Purchase');
+
+  return result;
+}
+
 export function sendTrackingEvent(
   event: TrackingEventName,
   payload: TrackingPayload,
   settings: PublicTrackingSettings,
   permissions: TrackingPermissions,
 ): boolean {
+  if (event === 'Purchase') {
+    const result = sendPurchaseConversion(payload, settings, permissions);
+    return result.meta || result.ga4 || result.ads;
+  }
+
   let sent = false;
 
   if (permissions.marketing && settings.metaPixelId) {
@@ -185,18 +296,7 @@ export function sendTrackingEvent(
     sent = true;
   }
 
-  if (permissions.marketing && settings.googleAds && event === 'Purchase') {
-    const { id, rotulo } = settings.googleAds;
-    if (rotulo) {
-      window.gtag?.('event', 'conversion', {
-        send_to: `${id}/${rotulo}`,
-        value: (payload.valueCents ?? 0) / 100,
-        currency: 'BRL',
-        transaction_id: payload.orderId,
-      });
-      sent = true;
-    }
-  }
+  if (sent) appendFunnelEvent(event);
 
   return sent;
 }
@@ -227,30 +327,77 @@ export function markPurchaseTracked(
   }
 }
 
+export function wasPlatformTracked(
+  orderId: string,
+  platform: PurchasePlatform,
+  storage: Storage | undefined = safeStorage(),
+): boolean {
+  if (!storage) return false;
+  try {
+    return storage.getItem(`${PURCHASE_TRACKED_PREFIX}${orderId}:${platform}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markPlatformTracked(
+  orderId: string,
+  platform: PurchasePlatform,
+  storage: Storage | undefined = safeStorage(),
+): void {
+  if (!storage) return;
+  try {
+    storage.setItem(`${PURCHASE_TRACKED_PREFIX}${orderId}:${platform}`, '1');
+  } catch {
+    // armazenamento indisponível: o evento pode repetir na próxima visita
+  }
+}
+
 /**
- * Envia a conversão de compra (Purchase) para Meta, GA4 e Google Ads uma
- * única vez por pedido. Chamar quando o pedido está totalmente pago — no
- * card "Tudo pago" do checkout ou na tela de confirmação, de onde o cliente
- * segue para a área de membros. Retorna true apenas se enviou agora.
+ * Envia a conversão de compra (Purchase) por plataforma, uma vez por pedido
+ * e plataforma. Chamar quando o pedido está totalmente pago. Retorna o mapa
+ * do que foi enviado nesta chamada; `onPlatformSent` também é chamado para
+ * plataformas pedidas já marcadas localmente (cura o registro no servidor).
  */
 export function trackPurchaseConversion(
-  track: (event: TrackingEventName, payload?: TrackingPayload) => boolean,
+  trackPurchase: (payload: TrackingPayload, only?: PurchasePlatform[]) => PurchaseSentPlatforms,
   order: Pick<OrderView, 'id' | 'totalCents' | 'purchases'>,
-): boolean {
-  if (wasPurchaseTracked(order.id)) return false;
+  options?: { only?: PurchasePlatform[]; onPlatformSent?: (platform: PurchasePlatform) => void },
+): PurchaseSentPlatforms {
+  const requested: PurchasePlatform[] = options?.only?.length
+    ? options.only
+    : ['meta', 'ga4', 'ads'];
+  const result: PurchaseSentPlatforms = { meta: false, ga4: false, ads: false };
 
-  const sent = track('Purchase', {
-    orderId: order.id,
-    valueCents: order.totalCents,
-    items: order.purchases.map((purchase) => ({
-      id: purchase.productId,
-      nome: purchase.title,
-      precoCentavos: purchase.amountCents,
-    })),
-  });
+  const pendingLocal = requested.filter((platform) => !wasPlatformTracked(order.id, platform));
 
-  if (sent) markPurchaseTracked(order.id);
-  return sent;
+  if (pendingLocal.length > 0) {
+    const sent = trackPurchase(
+      {
+        orderId: order.id,
+        valueCents: order.totalCents,
+        items: order.purchases.map((purchase) => ({
+          id: purchase.productId,
+          nome: purchase.title,
+          precoCentavos: purchase.amountCents,
+        })),
+      },
+      pendingLocal,
+    );
+
+    for (const platform of pendingLocal) {
+      if (sent[platform]) {
+        markPlatformTracked(order.id, platform);
+        result[platform] = true;
+      }
+    }
+  }
+
+  for (const platform of requested) {
+    if (wasPlatformTracked(order.id, platform)) options?.onPlatformSent?.(platform);
+  }
+
+  return result;
 }
 
 function safeStorage(): Storage | undefined {
@@ -263,6 +410,8 @@ function safeStorage(): Storage | undefined {
 
 export function resetTracking(): void {
   loadedTags.clear();
+  funnelLog.length = 0;
+  funnelSessionFallback = null;
   document.querySelectorAll('script[data-tracking]').forEach((script) => script.remove());
   delete window.fbq;
   delete window._fbq;

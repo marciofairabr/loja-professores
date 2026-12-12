@@ -1,14 +1,18 @@
 import { Link } from 'react-router-dom';
 import type { Product } from '../../shared/catalog/schema';
 import { useCart } from '../context/CartContext';
+import { useConsent } from '../context/ConsentContext';
 import { useTracking } from '../context/TrackingContext';
+import { consentSnapshot, reportFunnel } from '../lib/api';
 import { SUBJECT_LABELS, YEAR_LABELS } from '../lib/catalog';
 import { formatBRL } from '../lib/money';
+import { getFunnelEvents, getFunnelSessionId } from '../lib/tracking';
 import { ProductCover } from './ProductCover';
 
 export function ProductCard({ product }: { product: Product }) {
   const { state, add } = useCart();
   const { track } = useTracking();
+  const { consent } = useConsent();
   const inCart = state.items.some((item) => item.productId === product.id);
   const discountPct =
     product.precoDeCentavos && product.precoDeCentavos > product.precoCentavos
@@ -88,6 +92,11 @@ export function ProductCard({ product }: { product: Product }) {
                       { id: product.id, nome: product.nome, precoCentavos: product.precoCentavos },
                     ],
                   });
+                  reportFunnel({
+                    sessionId: getFunnelSessionId(),
+                    events: getFunnelEvents(),
+                    consent: consentSnapshot(consent),
+                  }).catch(() => {});
                 }}
                 aria-label={`Adicionar ${product.nome} ao carrinho`}
                 className="rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-paper transition-colors hover:bg-terracotta"

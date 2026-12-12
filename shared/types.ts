@@ -1,5 +1,7 @@
 ﻿export type Provider = 'kiwify' | 'hotmart' | 'testenovoprovedor';
 
+export type PurchasePlatform = 'meta' | 'ga4' | 'ads';
+
 export type Subject =
   | 'matematica'
   | 'portugues'
