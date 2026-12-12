@@ -4,6 +4,7 @@ import { DemoBanner } from './components/DemoBanner';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
+import { Produto3anoPortugues } from './components/Produto3anoPortugues';
 import { TrackingPageViews } from './components/TrackingPageViews';
 import { CartPage } from './pages/CartPage';
 import { CatalogPage } from './pages/CatalogPage';
@@ -59,6 +60,7 @@ export function AppRoutes() {
             <Route path="membros" element={<AdminMembersPage />} />
           </Route>
           <Route path="/hero" element={<Hero />} />
+          <Route path="/portugues-3ano-leitura-escrita" element={<Produto3anoPortugues />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>

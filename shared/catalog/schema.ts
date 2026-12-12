@@ -10,7 +10,18 @@ export const subjectSchema = z.enum([
   'ingles',
 ]);
 
-export const schoolYearSchema = z.enum(['6ano', '7ano', '8ano', '9ano', 'medio']);
+export const schoolYearSchema = z.enum([
+  '1ano',
+  '2ano',
+  '3ano',
+  '4ano',
+  '5ano',
+  '6ano',
+  '7ano',
+  '8ano',
+  '9ano',
+  'medio',
+]);
 
 export const providerSchema = z.enum(['kiwify', 'hotmart', 'testenovoprovedor']);
 

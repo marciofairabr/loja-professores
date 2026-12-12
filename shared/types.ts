@@ -10,7 +10,17 @@ export type Subject =
   | 'geografia'
   | 'ingles';
 
-export type SchoolYear = '6ano' | '7ano' | '8ano' | '9ano' | 'medio';
+export type SchoolYear =
+  | '1ano'
+  | '2ano'
+  | '3ano'
+  | '4ano'
+  | '5ano'
+  | '6ano'
+  | '7ano'
+  | '8ano'
+  | '9ano'
+  | 'medio';
 
 export type ProductStatus = 'rascunho' | 'publicado' | 'arquivado';
 

@@ -20,6 +20,11 @@ export const SUBJECT_COLORS: Record<Subject, string> = {
 };
 
 export const YEAR_LABELS: Record<SchoolYear, string> = {
+  '1ano': '1º ano',
+  '2ano': '2º ano',
+  '3ano': '3º ano',
+  '4ano': '4º ano',
+  '5ano': '5º ano',
   '6ano': '6º ano',
   '7ano': '7º ano',
   '8ano': '8º ano',
