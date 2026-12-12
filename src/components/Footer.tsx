@@ -8,7 +8,7 @@ export function Footer() {
         <div>
           <p className="font-display text-lg font-semibold text-giz">Aula Pronta</p>
           <p className="mt-2 max-w-xs text-sm leading-relaxed text-giz/75">
-            Materiais digitais prontos para usar, feitos por professores para professores.
+            Planos de aula e materiais digitais por matéria e ano, alinhados à BNCC.
           </p>
         </div>
         <div className="text-sm text-giz/75">
@@ -32,7 +32,7 @@ export function Footer() {
           </ul>
         </div>
         <div className="text-sm text-giz/75 sm:border-l sm:border-giz/15 sm:pl-6 lg:border-x lg:px-5">
-          <p className="mb-2 font-semibold text-giz">Site Seguro, blindado</p>
+          <p className="mb-2 font-semibold text-giz">Compra protegida</p>
           <div className="flex items-start gap-3">
             <svg
               aria-hidden="true"
@@ -48,7 +48,7 @@ export function Footer() {
               <path d="M9 12l2 2 4-4" />
             </svg>
             <p className="leading-relaxed">
-              Compra protegida e dados criptografados do início ao fim.
+              Seus dados de acesso ficam na sua conta da área de membros, com e-mail e senha.
             </p>
           </div>
         </div>
@@ -73,8 +73,8 @@ export function Footer() {
         <div className="text-sm text-giz/75">
           <p className="mb-2 font-semibold text-giz">Pagamento</p>
           <p className="leading-relaxed">
-            Compra processada com segurança pela Kiwify e pela Hotmart. O acesso ao material chega por
-            e-mail após a confirmação.
+            Pagamento na Kiwify, Hotmart ou Teste Novo Provedor. Depois da confirmação, o material
+            aparece na sua área de membros.
           </p>
         </div>
       </div>

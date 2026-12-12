@@ -56,8 +56,8 @@ export function CatalogPage() {
             </span>
           </h1>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-giz/80">
-            Planos de aula, slides e bancos de questões alinhados à BNCC, organizados por matéria e ano.
-            Baixe, adapte e use na sala de aula hoje mesmo.
+            Planos de aula, slides e bancos de questões por matéria e ano. Baixe, adapte e use na
+            sala de aula.
           </p>
           <SubjectPills />
           <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-sm font-medium text-giz/80">
@@ -65,19 +65,19 @@ export function CatalogPage() {
               <span aria-hidden="true" className="text-chalk">
                 ✓
               </span>
-              Material pronto para usar
+              Alinhado à BNCC
             </li>
             <li className="flex items-center gap-2">
               <span aria-hidden="true" className="text-chalk">
                 ✓
               </span>
-              Arquivos editáveis
+              Acesso na área de membros após a confirmação
             </li>
             <li className="flex items-center gap-2">
               <span aria-hidden="true" className="text-chalk">
                 ✓
               </span>
-              Pagamento seguro pela Kiwify e Hotmart
+              Pagamento na Kiwify, Hotmart ou Teste Novo Provedor
             </li>
           </ul>
         </div>
@@ -119,11 +119,6 @@ export function CatalogPage() {
                   ? 'Nenhum material encontrado'
                   : `${results.length} ${results.length === 1 ? 'material' : 'materiais'} encontrados`}
               </p>
-              {materia || ano || q ? (
-                <p className="text-sm text-muted">
-                  Bons materiais para a sua turma estão logo abaixo.
-                </p>
-              ) : null}
             </div>
 
             {results.length === 0 ? (

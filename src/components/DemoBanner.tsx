@@ -25,7 +25,7 @@ export function DemoBanner() {
       role="status"
       className="bg-chalk px-4 py-2 text-center text-sm font-medium text-board-deep"
     >
-      Ambiente de demonstração — nenhuma cobrança real é feita.
+      Ambiente de demonstração. Nenhuma cobrança real é feita.
     </div>
   );
 }
