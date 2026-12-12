@@ -4,5 +4,6 @@ coverage/
 .env
 .env.local
 server/data/
+.reanimate/
 *.log
 .DS_Store
