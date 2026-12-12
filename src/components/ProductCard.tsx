@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { Product } from '../../shared/catalog/schema';
 import { useCart } from '../context/CartContext';
 import { useConsent } from '../context/ConsentContext';
@@ -10,6 +10,7 @@ import { getFunnelEvents, getFunnelSessionId } from '../lib/tracking';
 import { ProductCover } from './ProductCover';
 
 export function ProductCard({ product }: { product: Product }) {
+  const navigate = useNavigate();
   const { state, add } = useCart();
   const { track } = useTracking();
   const { consent } = useConsent();
@@ -102,6 +103,8 @@ export function ProductCard({ product }: { product: Product }) {
                     events: getFunnelEvents(),
                     consent: consentSnapshot(consent),
                   }).catch(() => {});
+                  // Compra direta pelo catálogo: adicionou, foi ao checkout.
+                  navigate('/checkout');
                 }}
                 aria-label={`Adicionar ${product.nome} ao carrinho`}
                 className="rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-paper transition-colors hover:bg-terracotta"
