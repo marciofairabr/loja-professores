@@ -174,9 +174,6 @@ export function migrate(db: DatabaseSync): void {
 
     CREATE INDEX IF NOT EXISTS purchase_tracking_history_email
       ON purchase_tracking_history(buyer_email, created_at);
-
-    CREATE INDEX IF NOT EXISTS purchase_tracking_history_session
-      ON purchase_tracking_history(session_id);
   `);
 
   ensureColumn(db, 'products', 'arquivos_conteudo_json', "TEXT NOT NULL DEFAULT '[]'");
@@ -193,6 +190,11 @@ export function migrate(db: DatabaseSync): void {
   ensureColumn(db, 'purchase_tracking', 'funnel_session_id', 'TEXT');
   ensureColumn(db, 'purchase_tracking', 'first_purchase_computed', "INTEGER NOT NULL DEFAULT 0");
   ensureColumn(db, 'purchase_tracking_history', 'session_id', 'TEXT');
+  // Indice criado apos o ensureColumn: bancos nascidos de versoes intermediarias
+  // podem ter a tabela de historico ainda sem a coluna session_id.
+  db.exec(
+    'CREATE INDEX IF NOT EXISTS purchase_tracking_history_session ON purchase_tracking_history(session_id)',
+  );
   migratePurchaseTrackingHistory(db);
   db.exec("UPDATE entitlements SET status = 'liberado' WHERE status IS NULL OR status = ''");
   db.exec("UPDATE entitlements SET released_at = COALESCE(released_at, granted_at) WHERE status = 'liberado'");
