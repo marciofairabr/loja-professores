@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { ProductCover } from '../components/ProductCover';
 import { PreviewSection } from '../components/PreviewSection';
 import { useCart } from '../context/CartContext';
@@ -66,7 +66,14 @@ export function ProductPage() {
     );
   }
 
-  if (!product) return <NotFoundPage />;
+  if (!product) {
+    // Falha ao carregar o catálogo mantém o 404; produto ausente volta ao
+    // catálogo com o aviso de indisponibilidade (vale para qualquer slug).
+    if (status === 'erro') return <NotFoundPage />;
+    return (
+      <Navigate to={slug ? `/?produto-indisponivel=${encodeURIComponent(slug)}` : '/'} replace />
+    );
+  }
 
   const inCart = state.items.some((item) => item.productId === product.id);
   const filledStars = Math.max(0, Math.min(5, Math.round(product.nota)));

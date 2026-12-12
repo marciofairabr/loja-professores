@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import type { SchoolYear, Subject } from '../../shared/types';
 import { FilterBar, SubjectPills } from '../components/FilterBar';
 import { ProductCard } from '../components/ProductCard';
+import { ProductUnavailableDialog } from '../components/ProductUnavailableDialog';
 import { useCatalog } from '../context/CatalogContext';
 import { getSiteSettings } from '../lib/api';
 import { filterProducts, sortProducts, type SortOption } from '../lib/catalog';
@@ -10,9 +11,25 @@ import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 export function CatalogPage() {
   useDocumentTitle();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const { products, status, error, reload } = useCatalog();
   const [addGoesToCheckout, setAddGoesToCheckout] = useState(true);
+  const unavailableSlug = params.get('produto-indisponivel');
+
+  function closeUnavailable() {
+    setParams(
+      (current) => {
+        current.delete('produto-indisponivel');
+        return current;
+      },
+      { replace: true },
+    );
+  }
+
+  function seeOtherOptions() {
+    closeUnavailable();
+    document.getElementById('catalogo-opcoes')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   useEffect(() => {
     let active = true;
@@ -83,7 +100,7 @@ export function CatalogPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <section id="catalogo-opcoes" className="mx-auto max-w-6xl scroll-mt-6 px-4 py-10 sm:px-6">
         <FilterBar />
 
         {status === 'carregando' ? (
@@ -142,6 +159,12 @@ export function CatalogPage() {
           </>
         )}
       </section>
+
+      <ProductUnavailableDialog
+        open={Boolean(unavailableSlug)}
+        onClose={closeUnavailable}
+        onSeeOptions={seeOtherOptions}
+      />
     </main>
   );
 }

@@ -28,8 +28,9 @@ describe('página de produto', () => {
     expect(screen.getByRole('link', { name: /ir para o carrinho/i })).toHaveAttribute('href', '/carrinho');
   });
 
-  it('slug desconhecido cai em 404', async () => {
+  it('slug desconhecido volta ao catálogo com aviso de indisponibilidade', async () => {
     renderAt('/produto/nao-existe');
-    expect(await screen.findByText(/página não encontrada/i)).toBeInTheDocument();
+    expect(await screen.findByText(/não está mais disponível/i)).toBeInTheDocument();
+    expect(screen.getAllByTestId('product-card').length).toBeGreaterThan(0);
   });
 });

@@ -9,8 +9,14 @@ vi.stubGlobal(
 );
 
 describe('casca', () => {
-  it('mostra 404 com link para o catálogo', () => {
+  it('endereço de um segmento desconhecido volta ao catálogo com aviso de indisponibilidade', async () => {
     renderApp({ path: '/nada' });
+    expect(await screen.findByText(/não está mais disponível/i)).toBeInTheDocument();
+  });
+
+  it('mostra 404 com link para o catálogo em endereços com vários segmentos', async () => {
+    renderApp({ path: '/foo/bar' });
+    expect(await screen.findByText(/página não encontrada/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /voltar ao catálogo/i })).toHaveAttribute('href', '/');
   });
 

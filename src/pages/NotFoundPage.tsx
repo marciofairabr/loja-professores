@@ -1,8 +1,18 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 export function NotFoundPage() {
   useDocumentTitle('Página não encontrada');
+  const location = useLocation();
+  const segments = location.pathname.split('/').filter(Boolean);
+
+  // Endereço com um único segmento (ex.: slug de produto digitado errado):
+  // volta ao catálogo com o aviso de indisponibilidade em vez do 404 genérico.
+  if (segments.length === 1) {
+    return (
+      <Navigate to={`/?produto-indisponivel=${encodeURIComponent(segments[0])}`} replace />
+    );
+  }
   return (
     <main className="mx-auto flex max-w-2xl flex-col items-start px-4 py-24 sm:px-6">
       <p className="text-sm font-semibold text-terracotta">Erro 404</p>
