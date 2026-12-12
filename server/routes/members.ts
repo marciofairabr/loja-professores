@@ -230,6 +230,46 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
     return res.json({ member: memberPayload(member) });
   });
 
+  // Purchase-email lookup for first-access prefill: the order code is the proof of ownership.
+  app.get('/api/members/purchase-email', (req, res) => {
+    const notFound = () => res.status(404).json({ error: 'pedido não encontrado para ativação' });
+
+    const orderId = req.query.orderId;
+    if (typeof orderId !== 'string' || !orderId.trim()) return notFound();
+
+    const order = deps.db.prepare('SELECT buyer_email FROM orders WHERE id = ?').get(orderId) as
+      | { buyer_email: string | null }
+      | undefined;
+    if (!order) return notFound();
+
+    // purchases.buyer_email exists only on DBs that have the column (migrate() does not
+    // create it); fall back to NULL so a missing column yields the generic 404, not a throw.
+    const purchaseColumns = deps.db.prepare('PRAGMA table_info(purchases)').all() as { name: string }[];
+    const purchaseEmailExpr = purchaseColumns.some((column) => column.name === 'buyer_email')
+      ? 'buyer_email'
+      : 'NULL AS buyer_email';
+    const purchase = deps.db
+      .prepare(
+        `SELECT ${purchaseEmailExpr} FROM purchases WHERE order_id = ? AND status = 'pago' ORDER BY created_at DESC LIMIT 1`,
+      )
+      .get(orderId) as { buyer_email: string | null } | undefined;
+    if (!purchase) return notFound();
+
+    const rawEmail = order.buyer_email || purchase.buyer_email;
+    if (!rawEmail) return notFound();
+
+    let email: string;
+    try {
+      email = normalizeEmail(rawEmail);
+    } catch {
+      return notFound();
+    }
+
+    const member = findMemberByEmail(deps.db, email);
+    const firstAccess = !member || member.password_hash.startsWith('locked$');
+    return res.json({ email, firstAccess });
+  });
+
   app.post('/api/members/cancel', (req, res) => {
     const member = getSessionMember(deps.db, getSessionToken(req));
     if (!member) return res.status(401).json({ error: 'não autenticado' });
