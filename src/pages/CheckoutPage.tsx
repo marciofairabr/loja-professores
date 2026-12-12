@@ -9,6 +9,7 @@ import { saveLastOrder } from '../lib/lastOrder';
 import { formatBRL } from '../lib/money';
 import { redirectTo } from '../lib/navigation';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
+import { trackPurchaseConversion } from '../lib/tracking';
 
 const PROVIDER_LABEL: Record<Provider, string> = { kiwify: 'Kiwify', hotmart: 'Hotmart', testenovoprovedor: 'Teste Novo Provedor' };
 
@@ -47,6 +48,14 @@ export function CheckoutPage() {
       clear();
     }
   }, [order?.status, clear]);
+
+  // Pedido todo pago = conversão: enviar o Purchase aos pixels já aqui,
+  // para não depender de o cliente passar pela tela de confirmação.
+  useEffect(() => {
+    if (order?.status === 'pago') {
+      trackPurchaseConversion(track, order);
+    }
+  }, [order, track]);
 
   useEffect(() => {
     if (!order || checkoutTracked.current === order.id) return;

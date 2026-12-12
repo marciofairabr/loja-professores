@@ -9,6 +9,7 @@ import {
   sendTrackingEvent,
   wasPurchaseTracked,
   markPurchaseTracked,
+  trackPurchaseConversion,
 } from '../src/lib/tracking';
 import { renderApp } from './helpers/render-app';
 
@@ -186,5 +187,62 @@ describe('rastreamento com consentimento', () => {
     );
     expect(window.fbq).toBeUndefined();
     expect(document.querySelector('script[data-tracking="meta-sdk"]')).toBeNull();
+  });
+});
+
+describe('conversão de compra (trackPurchaseConversion)', () => {
+  const order = {
+    id: 'o9',
+    totalCents: 6780,
+    purchases: [
+      {
+        id: 'c1',
+        provider: 'kiwify' as const,
+        status: 'pago' as const,
+        amountCents: 3990,
+        title: 'Funções na prática',
+        checkoutUrl: 'https://pay.kiwify.com.br/x',
+        productId: 'matematica-8ano-funcoes',
+      },
+      {
+        id: 'c2',
+        provider: 'hotmart' as const,
+        status: 'pago' as const,
+        amountCents: 2790,
+        title: 'Antiguidade sem mistério',
+        checkoutUrl: 'https://pay.hotmart.com/x',
+        productId: 'historia-6ano-antiguidade',
+      },
+    ],
+  };
+
+  it('envia o Purchase uma única vez por pedido, com valor e itens', () => {
+    const track = vi.fn(() => true);
+
+    expect(trackPurchaseConversion(track, order)).toBe(true);
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith('Purchase', {
+      orderId: 'o9',
+      valueCents: 6780,
+      items: [
+        { id: 'matematica-8ano-funcoes', nome: 'Funções na prática', precoCentavos: 3990 },
+        { id: 'historia-6ano-antiguidade', nome: 'Antiguidade sem mistério', precoCentavos: 2790 },
+      ],
+    });
+    expect(wasPurchaseTracked('o9')).toBe(true);
+
+    expect(trackPurchaseConversion(track, order)).toBe(false);
+    expect(track).toHaveBeenCalledTimes(1);
+  });
+
+  it('tenta de novo quando o envio não confirma (sem pixels/consentimento)', () => {
+    const track = vi.fn(() => false);
+
+    expect(trackPurchaseConversion(track, order)).toBe(false);
+    expect(wasPurchaseTracked('o9')).toBe(false);
+
+    track.mockReturnValue(true);
+    expect(trackPurchaseConversion(track, order)).toBe(true);
+    expect(track).toHaveBeenCalledTimes(2);
   });
 });

@@ -8,7 +8,7 @@ import { appendRefs } from '../lib/checkout';
 import { loadLastOrder, saveLastOrder } from '../lib/lastOrder';
 import { formatBRL } from '../lib/money';
 import { redirectTo } from '../lib/navigation';
-import { markPurchaseTracked, wasPurchaseTracked } from '../lib/tracking';
+import { trackPurchaseConversion } from '../lib/tracking';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
@@ -74,19 +74,9 @@ export function ThankYouPage() {
   }, [order?.status, clear]);
 
   useEffect(() => {
-    if (!order || order.status !== 'pago' || wasPurchaseTracked(order.id)) return;
+    if (!order || order.status !== 'pago') return;
 
-    const sent = track('Purchase', {
-      orderId: order.id,
-      valueCents: order.totalCents,
-      items: order.purchases.map((purchase) => ({
-        id: purchase.productId,
-        nome: purchase.title,
-        precoCentavos: purchase.amountCents,
-      })),
-    });
-
-    if (sent) markPurchaseTracked(order.id);
+    trackPurchaseConversion(track, order);
   }, [order, track]);
 
   useEffect(() => {

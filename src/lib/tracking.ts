@@ -1,4 +1,4 @@
-import type { PublicTrackingSettings } from '../../shared/types';
+import type { OrderView, PublicTrackingSettings } from '../../shared/types';
 
 export type TrackingEventName =
   | 'PageView'
@@ -225,6 +225,32 @@ export function markPurchaseTracked(
   } catch {
     // armazenamento indisponível: o evento pode repetir na próxima visita
   }
+}
+
+/**
+ * Envia a conversão de compra (Purchase) para Meta, GA4 e Google Ads uma
+ * única vez por pedido. Chamar quando o pedido está totalmente pago — no
+ * card "Tudo pago" do checkout ou na tela de confirmação, de onde o cliente
+ * segue para a área de membros. Retorna true apenas se enviou agora.
+ */
+export function trackPurchaseConversion(
+  track: (event: TrackingEventName, payload?: TrackingPayload) => boolean,
+  order: Pick<OrderView, 'id' | 'totalCents' | 'purchases'>,
+): boolean {
+  if (wasPurchaseTracked(order.id)) return false;
+
+  const sent = track('Purchase', {
+    orderId: order.id,
+    valueCents: order.totalCents,
+    items: order.purchases.map((purchase) => ({
+      id: purchase.productId,
+      nome: purchase.title,
+      precoCentavos: purchase.amountCents,
+    })),
+  });
+
+  if (sent) markPurchaseTracked(order.id);
+  return sent;
 }
 
 function safeStorage(): Storage | undefined {
