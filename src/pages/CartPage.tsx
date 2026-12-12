@@ -1,7 +1,9 @@
-﻿import { Link } from 'react-router-dom';
+﻿import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ProductCover } from '../components/ProductCover';
 import { useCart } from '../context/CartContext';
-import { buildCheckoutSteps, groupByProvider } from '../lib/checkout';
+import { useCatalog } from '../context/CatalogContext';
+import { buildCheckoutSteps, groupByProvider, resolveCartOffers } from '../lib/checkout';
 import { formatBRL } from '../lib/money';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
@@ -9,7 +11,17 @@ const PROVIDER_LABEL = { kiwify: 'Kiwify', hotmart: 'Hotmart', testenovoprovedor
 
 export function CartPage() {
   useDocumentTitle('Carrinho');
-  const { items, state, remove, subtotalCents } = useCart();
+  const { items, state, add, remove, subtotalCents } = useCart();
+  const { products } = useCatalog();
+  const byId = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
+  const offers = resolveCartOffers(items, byId);
+  const [declined, setDeclined] = useState<ReadonlySet<string>>(new Set<string>());
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set<string>());
+
+  const visibleOffers = offers.filter(
+    (offer) =>
+      !dismissed.has(offer.source.id) && !(declined.has(offer.source.id) && !offer.downsell),
+  );
 
   if (items.length === 0) {
     return (
@@ -39,45 +51,159 @@ export function CartPage() {
       </p>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
-        <ul className="space-y-4">
-          {items.map((product) => (
-            <li
-              key={product.id}
-              className="flex gap-4 rounded-2xl border border-line bg-white/70 p-4"
-            >
-              <Link to={`/produto/${product.slug}`} className="shrink-0">
-                <ProductCover
-                  product={product}
-                  className="h-28 w-22 rounded-lg object-cover sm:h-32 sm:w-26"
-                />
-              </Link>
-              <div className="flex min-w-0 flex-1 flex-col">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-terracotta">
-                  {product.provedor ? PROVIDER_LABEL[product.provedor] : 'Material digital'}
-                </p>
-                <h2 className="mt-1 font-display text-lg font-semibold leading-snug text-ink">
-                  <Link to={`/produto/${product.slug}`} className="hover:text-terracotta">
-                    {product.nome}
-                  </Link>
-                </h2>
-                <p className="mt-1 text-sm text-muted">Material digital · acesso imediato</p>
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-                  <p className="font-display text-xl font-semibold text-ink">
-                    {formatBRL(product.precoCentavos)}
+        <div>
+          <ul className="space-y-4">
+            {items.map((product) => (
+              <li
+                key={product.id}
+                className="flex gap-4 rounded-2xl border border-line bg-white/70 p-4"
+              >
+                <Link to={`/produto/${product.slug}`} className="shrink-0">
+                  <ProductCover
+                    product={product}
+                    className="h-28 w-22 rounded-lg object-cover sm:h-32 sm:w-26"
+                  />
+                </Link>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-terracotta">
+                    {product.provedor ? PROVIDER_LABEL[product.provedor] : 'Material digital'}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => remove(product.id)}
-                    aria-label={`Remover ${product.nome}`}
-                    className="rounded-full border border-line px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:border-terracotta hover:text-terracotta"
-                  >
-                    Remover
-                  </button>
+                  <h2 className="mt-1 font-display text-lg font-semibold leading-snug text-ink">
+                    <Link to={`/produto/${product.slug}`} className="hover:text-terracotta">
+                      {product.nome}
+                    </Link>
+                  </h2>
+                  <p className="mt-1 text-sm text-muted">Material digital · acesso imediato</p>
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
+                    <p className="font-display text-xl font-semibold text-ink">
+                      {formatBRL(product.precoCentavos)}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => remove(product.id)}
+                      aria-label={`Remover ${product.nome}`}
+                      className="rounded-full border border-line px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:border-terracotta hover:text-terracotta"
+                    >
+                      Remover
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+
+          {visibleOffers.length > 0 && (
+            <section className="mt-8">
+              <h2 className="font-display text-2xl font-semibold text-ink">Complete sua compra</h2>
+              <ul className="mt-4 space-y-4">
+                {visibleOffers.map((offer) => {
+                  if (declined.has(offer.source.id)) {
+                    if (!offer.downsell) return null;
+                    const downsell = offer.downsell;
+                    return (
+                      <li
+                        key={offer.source.id}
+                        className="flex gap-4 rounded-2xl border border-line bg-white/70 p-4"
+                      >
+                        <div className="shrink-0">
+                          <ProductCover
+                            product={downsell}
+                            className="h-28 w-22 rounded-lg object-cover sm:h-32 sm:w-26"
+                          />
+                        </div>
+                        <div className="flex min-w-0 flex-1 flex-col">
+                          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-terracotta">
+                            Uma opção mais econômica
+                          </p>
+                          <h3 className="mt-1 font-display text-lg font-semibold leading-snug text-ink">
+                            {downsell.nome}
+                          </h3>
+                          <p className="mt-1 text-sm text-muted">Material digital · acesso imediato</p>
+                          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
+                            <p className="font-display text-xl font-semibold text-ink">
+                              {formatBRL(downsell.precoCentavos)}
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => add(downsell.id)}
+                                aria-label={`Adicionar ${downsell.nome}`}
+                                className="rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-paper transition-colors hover:bg-terracotta"
+                              >
+                                Adicionar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDismissed((prev) => new Set(prev).add(offer.source.id))
+                                }
+                                className="rounded-full border border-line px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:border-terracotta hover:text-terracotta"
+                              >
+                                Dispensar
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  }
+
+                  const upsell = offer.upsell;
+                  return (
+                    <li
+                      key={offer.source.id}
+                      className="flex gap-4 rounded-2xl border border-line bg-white/70 p-4"
+                    >
+                      <div className="shrink-0">
+                        <ProductCover
+                          product={upsell}
+                          className="h-28 w-22 rounded-lg object-cover sm:h-32 sm:w-26"
+                        />
+                      </div>
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-terracotta">
+                          {upsell.provedor ? PROVIDER_LABEL[upsell.provedor] : 'Material digital'}
+                        </p>
+                        <h3 className="mt-1 font-display text-lg font-semibold leading-snug text-ink">
+                          {upsell.nome}
+                        </h3>
+                        <p className="mt-1 text-sm text-muted">Material digital · acesso imediato</p>
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
+                          <p className="font-display text-xl font-semibold text-ink">
+                            {formatBRL(upsell.precoCentavos)}
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() => add(upsell.id)}
+                              aria-label={`Adicionar ${upsell.nome}`}
+                              className="rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-paper transition-colors hover:bg-terracotta"
+                            >
+                              Adicionar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (offer.downsell) {
+                                  setDeclined((prev) => new Set(prev).add(offer.source.id));
+                                } else {
+                                  setDismissed((prev) => new Set(prev).add(offer.source.id));
+                                }
+                              }}
+                              className="rounded-full border border-line px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:border-terracotta hover:text-terracotta"
+                            >
+                              Não, obrigado
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+        </div>
 
         <aside className="h-fit rounded-2xl border border-line bg-white/80 p-6 lg:sticky lg:top-6">
           <h2 className="font-display text-xl font-semibold text-ink">Resumo</h2>
@@ -119,4 +245,3 @@ export function CartPage() {
     </main>
   );
 }
-
