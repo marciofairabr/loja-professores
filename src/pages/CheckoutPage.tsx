@@ -207,6 +207,12 @@ export function CheckoutPage() {
               >
                 Ver confirmação
               </Link>
+              <Link
+                to={`/membros?ativar=1&pedido=${order.id}`}
+                className="mt-3 ml-2 inline-flex rounded-full border border-forest/40 bg-white/60 px-5 py-2.5 text-sm font-semibold text-forest hover:bg-forest/10"
+              >
+                Acessar área de membros
+              </Link>
             </div>
           ) : null}
         </section>

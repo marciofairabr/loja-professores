@@ -1,6 +1,6 @@
-﻿import { useEffect, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { memberLibrary, memberLogin, memberLogout, memberSetPassword, type LibraryProduct, type Member } from '../lib/api';
+import { lookupPurchaseEmail, memberLibrary, memberLogin, memberLogout, memberSetPassword, type LibraryProduct, type Member } from '../lib/api';
 import { loadLastOrder } from '../lib/lastOrder';
 import { formatBRL } from '../lib/money';
 import { SUBJECT_LABELS, YEAR_LABELS } from '../lib/catalog';
@@ -30,6 +30,11 @@ export function MembersPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [orderId, setOrderId] = useState(() => params.get('pedido') ?? loadLastOrder() ?? '');
+  const [emailTouched, setEmailTouched] = useState(false);
+  const [lookupHint, setLookupHint] = useState(false);
+  // Espelha emailTouched para a resposta assíncrona não sobrescrever digitação feita durante a consulta.
+  const emailTouchedRef = useRef(false);
+  const switchedFor = useRef<Set<string>>(new Set());
 
   async function refreshLibrary() {
     const data = await memberLibrary();
@@ -55,6 +60,30 @@ export function MembersPage() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    const trimmed = orderId.trim();
+    if (!trimmed) return;
+    const timer = setTimeout(() => {
+      lookupPurchaseEmail(trimmed)
+        .then((res) => {
+          if (!emailTouched && !emailTouchedRef.current) {
+            setEmail(res.email);
+            setLookupHint(true);
+          }
+          if (!res.firstAccess && mode === 'activate' && !switchedFor.current.has(trimmed)) {
+            switchedFor.current.add(trimmed);
+            setMode('login');
+            setNotice('Este acesso já foi ativado. Entre com a sua senha.');
+            setError(null);
+          }
+        })
+        .catch(() => {
+          // Falha na consulta: silêncio, o formulário manual continua como hoje.
+        });
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [orderId, mode]);
 
   async function onLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -122,7 +151,7 @@ export function MembersPage() {
               Seus infoprodutos e ebooks, em um só lugar.
             </h1>
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">
-              Quem comprou pela Kiwify ou Hotmart recebe acesso automático aqui após a confirmação do pagamento. No primeiro acesso, crie sua senha com o e-mail da compra.
+              Quem comprou pela Kiwify, Hotmart ou Teste Novo Provedor recebe acesso automático aqui após a confirmação do pagamento. No primeiro acesso, crie sua senha com o e-mail da compra.
             </p>
             <ul className="mt-6 space-y-3 text-sm text-ink">
               <li className="flex gap-3">
@@ -132,7 +161,7 @@ export function MembersPage() {
                 <span className="font-bold text-forest">✓</span>Acesso por e-mail e senha
               </li>
               <li className="flex gap-3">
-                <span className="font-bold text-forest">✓</span>Funciona com compras confirmadas via webhook (Kiwify/Hotmart)
+                <span className="font-bold text-forest">✓</span>Funciona com compras confirmadas via webhook (Kiwify, Hotmart e Teste Novo Provedor)
               </li>
             </ul>
             <div className="mt-8 rounded-2xl bg-paper p-4 text-sm text-muted">
@@ -179,10 +208,18 @@ export function MembersPage() {
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    emailTouchedRef.current = true;
+                    setEmailTouched(true);
+                    setLookupHint(false);
+                    setEmail(e.target.value);
+                  }}
                   className="w-full rounded-xl border border-line bg-paper px-4 py-3 text-ink outline-none focus:border-terracotta"
                   placeholder="voce@exemplo.com"
                 />
+                {lookupHint ? (
+                  <p className="mt-1 text-xs text-forest">E-mail da compra localizado a partir do código do pedido.</p>
+                ) : null}
               </div>
 
               {mode === 'activate' ? (

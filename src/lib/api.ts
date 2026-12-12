@@ -116,6 +116,15 @@ export function memberSetPassword(input: { email: string; orderId: string; passw
   return request('/api/members/set-password', { method: 'POST', body: JSON.stringify(input) });
 }
 
+export interface PurchaseEmailLookup {
+  email: string;
+  firstAccess: boolean;
+}
+
+export function lookupPurchaseEmail(orderId: string): Promise<PurchaseEmailLookup> {
+  return request(`/api/members/purchase-email?orderId=${encodeURIComponent(orderId)}`);
+}
+
 export function memberLogout(): Promise<void> {
   return request('/api/members/logout', { method: 'POST' });
 }
