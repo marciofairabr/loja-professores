@@ -142,6 +142,7 @@ export function migrate(db: DatabaseSync): void {
       buyer_email TEXT,
       funnel_session_id TEXT,
       first_purchase INTEGER NOT NULL DEFAULT 0,
+      first_purchase_computed INTEGER NOT NULL DEFAULT 0,
       consent_analise INTEGER,
       consent_marketing INTEGER,
       funnel_events_json TEXT NOT NULL DEFAULT '[]',
@@ -190,6 +191,7 @@ export function migrate(db: DatabaseSync): void {
   ensureColumn(db, 'members', 'data_bloqueio', 'TEXT');
   ensureColumn(db, 'purchases', 'buyer_email', 'TEXT');
   ensureColumn(db, 'purchase_tracking', 'funnel_session_id', 'TEXT');
+  ensureColumn(db, 'purchase_tracking', 'first_purchase_computed', "INTEGER NOT NULL DEFAULT 0");
   ensureColumn(db, 'purchase_tracking_history', 'session_id', 'TEXT');
   migratePurchaseTrackingHistory(db);
   db.exec("UPDATE entitlements SET status = 'liberado' WHERE status IS NULL OR status = ''");

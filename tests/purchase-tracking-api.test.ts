@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { buildDemoEvent } from '../server/demo';
-import { createSession, findMemberByEmail } from '../server/members';
+import { createSession, findMemberByEmail, upsertMemberFromPurchase } from '../server/members';
 import { createOrder, findPurchase, getOrderView } from '../server/orders';
 import { saveTrackingSettings } from '../server/tracking';
 import { processEvent } from '../server/webhooks/process';
@@ -17,6 +17,7 @@ interface TrackingRow {
   order_id: string;
   buyer_email: string | null;
   first_purchase: number;
+  first_purchase_computed: number;
   consent_analise: number | null;
   consent_marketing: number | null;
   funnel_events_json: string;
@@ -521,5 +522,43 @@ describe('purchase tracking records', () => {
     const last = history[history.length - 1];
     expect(last.kind).toBe('pagamento');
     expect(last.orderId).toBe(order.id);
+  });
+
+  it('(j) computes first_purchase at payment completion when the row was created by a funnel report', async () => {
+    const email = 'funil-primeiro@exemplo.com';
+    const member = upsertMemberFromPurchase(testApp.db, { email });
+    const order1 = createOrder(testApp.db, { productIds: ['matematica-8ano-funcoes'] });
+
+    await request(testApp.app)
+      .post('/api/tracking/funnel')
+      .send({
+        orderId: order1.id,
+        events: [{ event: 'AddToCart', at: '2026-12-11T22:00:00.000Z' }],
+        consent: UNDECIDED,
+      })
+      .expect(204);
+    expect(trackingRow(order1.id)!.first_purchase_computed).toBe(0);
+
+    // Sem pagamento o registro ainda nao tem e-mail: nao aparece na lista do membro.
+    const agent = await loginAsAdmin(testApp.app);
+    const before = await agent.get(`/api/admin/members/${member.id}/tracking`).expect(200);
+    expect(before.body.tracking.find((t: { orderId: string }) => t.orderId === order1.id)).toBeUndefined();
+
+    payPurchase(order1.id, 0, email);
+    expect(trackingRow(order1.id)!.first_purchase).toBe(1);
+    expect(trackingRow(order1.id)!.first_purchase_computed).toBe(1);
+
+    const order2 = createOrder(testApp.db, { productIds: ['matematica-8ano-funcoes'] });
+    await request(testApp.app)
+      .post('/api/tracking/funnel')
+      .send({ orderId: order2.id, events: [], consent: UNDECIDED })
+      .expect(204);
+    payPurchase(order2.id, 0, email);
+    expect(trackingRow(order2.id)!.first_purchase).toBe(0);
+    expect(trackingRow(order2.id)!.first_purchase_computed).toBe(1);
+
+    // Replay do pagamento do primeiro pedido nao altera o valor ja computado.
+    payPurchase(order1.id, 0, email);
+    expect(trackingRow(order1.id)!.first_purchase).toBe(1);
   });
 });
