@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
+    host: '::',
     port: 5173,
     proxy: { '/api': 'http://localhost:3001', '/uploads': 'http://localhost:3001' },
   },

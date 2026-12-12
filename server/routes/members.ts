@@ -239,7 +239,7 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
       .prepare(
         'SELECT id, product_id, status, release_at, granted_at FROM entitlements WHERE member_id = ? AND status = ? LIMIT 1',
       )
-      .get(member.id, 'pendente') as { id: string; product_id: string; status: string; release_at: string | null; granted_at: string | null } | undefined;
+      .get(member.id, 'pendente') as { id: string; product_id: string; status: string; release_at: string | null; granted_at: string } | undefined;
 
     if (!entitlement) return res.status(404).json({ error: 'nenhum acesso pendente encontrado' });
 

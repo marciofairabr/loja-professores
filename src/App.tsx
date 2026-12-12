@@ -19,6 +19,7 @@ import { AdminMembersPage } from './pages/admin/AdminMembersPage';
 import { AdminProductsPage } from './pages/admin/AdminProductsPage';
 import { AdminTrackingPage } from './pages/admin/AdminTrackingPage';
 import { AdminPaymentProvidersPage } from './pages/admin/AdminPaymentProvidersPage';
+import { AdminEmailSettingsPage } from './pages/admin/AdminEmailSettingsPage';
 import { ProductFormPage } from './pages/admin/ProductFormPage';
 
 export function AppRoutes() {
