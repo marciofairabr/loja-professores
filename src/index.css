@@ -1,15 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #faf7f2;
-  --color-ink: #1c1917;
-  --color-muted: #6b6259;
-  --color-line: #e7e0d6;
-  --color-terracotta: #b4532a;
-  --color-terracotta-dark: #8f3f1f;
-  --color-forest: #2f6b4f;
-  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+  --color-paper: #FFFFFF;
+  --color-ink: #1C2B26;
+  --color-muted: #5C6B64;
+  --color-line: #E3E8E2;
+  --color-terracotta: #1E4634;
+  --color-terracotta-dark: #173A2B;
+  --color-forest: #2F6B4F;
+  --color-board: #1E4634;
+  --color-board-deep: #173A2B;
+  --color-chalk: #F2C94C;
+  --color-giz: #F7F3E8;
+  --font-display: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-hand: "Caveat Variable", cursive;
 }
 
 body {
@@ -20,12 +25,12 @@ body {
 }
 
 ::selection {
-  background: var(--color-terracotta);
-  color: #fff;
+  background: var(--color-chalk);
+  color: var(--color-board-deep);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-terracotta);
+  outline: 2px solid var(--color-board);
   outline-offset: 2px;
 }
 

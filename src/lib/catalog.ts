@@ -10,6 +10,15 @@ export const SUBJECT_LABELS: Record<Subject, string> = {
   ingles: 'Inglês',
 };
 
+export const SUBJECT_COLORS: Record<Subject, string> = {
+  matematica: '#1D4ED8',
+  portugues: '#15803D',
+  ciencias: '#0F766E',
+  historia: '#B45309',
+  geografia: '#0369A1',
+  ingles: '#7C3AED',
+};
+
 export const YEAR_LABELS: Record<SchoolYear, string> = {
   '6ano': '6º ano',
   '7ano': '7º ano',
