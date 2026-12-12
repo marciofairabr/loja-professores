@@ -105,6 +105,8 @@ const COLUMNS = [
   'amostra_conteudo',
   'arquivos_conteudo_json',
   'modo_liberacao',
+  'upsell_product_id',
+  'downsell_product_id',
   'criado_em',
   'atualizado_em',
 ] as const;
@@ -140,6 +142,8 @@ interface ProductRow {
   amostra_conteudo: string | null;
   arquivos_conteudo_json: string;
   modo_liberacao: string | null;
+  upsell_product_id: string | null;
+  downsell_product_id: string | null;
   criado_em: string;
   atualizado_em: string;
 }
@@ -199,6 +203,8 @@ function rowToRecord(row: ProductRow): ProductRecord {
     amostraConteudo: row.amostra_conteudo,
     arquivosConteudo: parseProductFiles(row.arquivos_conteudo_json),
     modoLiberacao: (row.modo_liberacao as any) ?? 'apos_7_dias',
+    upsellProductId: row.upsell_product_id ?? '',
+    downsellProductId: row.downsell_product_id ?? '',
     criadoEm: row.criado_em,
     atualizadoEm: row.atualizado_em,
   });
@@ -234,6 +240,8 @@ function toColumnValues(record: ProductRecord): Record<Column, string | number |
     amostra_conteudo: record.amostraConteudo,
     arquivos_conteudo_json: JSON.stringify(record.arquivosConteudo),
     modo_liberacao: record.modoLiberacao,
+    upsell_product_id: record.upsellProductId,
+    downsell_product_id: record.downsellProductId,
     criado_em: record.criadoEm,
     atualizado_em: record.atualizadoEm,
   };

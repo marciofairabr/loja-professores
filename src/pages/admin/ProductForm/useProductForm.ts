@@ -44,6 +44,8 @@ const EMPTY_DRAFT: FormValues = {
   previaArquivoCompleto: false,
   imagensPreview: [],
   modoLiberacao: 'apos_7_dias',
+  upsellProductId: '',
+  downsellProductId: '',
   status: 'rascunho',
   arquivoConteudo: null,
   amostraConteudo: null,

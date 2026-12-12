@@ -117,6 +117,8 @@ export function migrate(db: DatabaseSync): void {
       amostra_conteudo TEXT,
       arquivos_conteudo_json TEXT NOT NULL DEFAULT '[]',
       modo_liberacao TEXT NOT NULL DEFAULT 'apos_7_dias',
+      upsell_product_id TEXT NOT NULL DEFAULT '',
+      downsell_product_id TEXT NOT NULL DEFAULT '',
       criado_em TEXT NOT NULL,
       atualizado_em TEXT NOT NULL
     );
@@ -138,6 +140,8 @@ export function migrate(db: DatabaseSync): void {
 
   ensureColumn(db, 'products', 'arquivos_conteudo_json', "TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'products', 'modo_liberacao', "TEXT NOT NULL DEFAULT 'apos_7_dias'");
+  ensureColumn(db, 'products', 'upsell_product_id', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn(db, 'products', 'downsell_product_id', "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, 'entitlements', 'status', "TEXT NOT NULL DEFAULT 'liberado'");
   ensureColumn(db, 'entitlements', 'release_at', 'TEXT');
   ensureColumn(db, 'entitlements', 'released_at', 'TEXT');

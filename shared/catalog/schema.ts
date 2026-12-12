@@ -50,6 +50,8 @@ const baseProductFields = {
   imagensPreview: z.array(z.string().min(1)).max(8).default([]),
   status: productStatusSchema.default('rascunho'),
   modoLiberacao: accessReleaseModeSchema.default('apos_7_dias'),
+  upsellProductId: z.string().default(''),
+  downsellProductId: z.string().default(''),
 };
 
 export const productDraftSchema = z.object(baseProductFields);
@@ -116,6 +118,19 @@ export const productPublishedSchema = productDraftSchema.superRefine((product, c
   }
   if (!isHttpsUrl(product.checkoutUrl)) {
     issue(['checkoutUrl'], 'Informe uma URL de checkout https válida.');
+  }
+  if (product.upsellProductId && product.upsellProductId === product.id) {
+    issue(['upsellProductId'], 'O upsell não pode ser o próprio produto.');
+  }
+  if (product.downsellProductId && product.downsellProductId === product.id) {
+    issue(['downsellProductId'], 'O downsell não pode ser o próprio produto.');
+  }
+  if (
+    product.upsellProductId &&
+    product.downsellProductId &&
+    product.upsellProductId === product.downsellProductId
+  ) {
+    issue(['downsellProductId'], 'Upsell e downsell não podem ser o mesmo produto.');
   }
 });
 
