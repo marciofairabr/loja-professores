@@ -3,6 +3,7 @@ import { ConsentBanner } from './components/ConsentBanner';
 import { DemoBanner } from './components/DemoBanner';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
+import { Hero } from './components/Hero';
 import { TrackingPageViews } from './components/TrackingPageViews';
 import { CartPage } from './pages/CartPage';
 import { CatalogPage } from './pages/CatalogPage';
@@ -57,6 +58,7 @@ export function AppRoutes() {
             <Route path="email" element={<AdminEmailSettingsPage />} />
             <Route path="membros" element={<AdminMembersPage />} />
           </Route>
+          <Route path="/hero" element={<Hero />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>
