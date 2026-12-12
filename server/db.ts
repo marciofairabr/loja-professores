@@ -148,6 +148,7 @@ export function migrate(db: DatabaseSync): void {
   ensureColumn(db, 'members', 'bloqueado', "TEXT NOT NULL DEFAULT '0'");
   ensureColumn(db, 'members', 'motivo_bloqueio', 'TEXT');
   ensureColumn(db, 'members', 'data_bloqueio', 'TEXT');
+  ensureColumn(db, 'purchases', 'buyer_email', 'TEXT');
   db.exec("UPDATE entitlements SET status = 'liberado' WHERE status IS NULL OR status = ''");
   db.exec("UPDATE entitlements SET released_at = COALESCE(released_at, granted_at) WHERE status = 'liberado'");
 

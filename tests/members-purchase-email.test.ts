@@ -8,9 +8,6 @@ let testApp: TestApp;
 
 beforeEach(() => {
   testApp = createTestApp();
-  // migrate() creates purchases without buyer_email (only orders has it);
-  // the spec's fallback reads purchases.buyer_email, so add it for these tests.
-  testApp.db.exec('ALTER TABLE purchases ADD COLUMN buyer_email TEXT');
 });
 
 const NOT_FOUND_BODY = { error: 'pedido não encontrado para ativação' };

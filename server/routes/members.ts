@@ -242,15 +242,9 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
       | undefined;
     if (!order) return notFound();
 
-    // purchases.buyer_email exists only on DBs that have the column (migrate() does not
-    // create it); fall back to NULL so a missing column yields the generic 404, not a throw.
-    const purchaseColumns = deps.db.prepare('PRAGMA table_info(purchases)').all() as { name: string }[];
-    const purchaseEmailExpr = purchaseColumns.some((column) => column.name === 'buyer_email')
-      ? 'buyer_email'
-      : 'NULL AS buyer_email';
     const purchase = deps.db
       .prepare(
-        `SELECT ${purchaseEmailExpr} FROM purchases WHERE order_id = ? AND status = 'pago' ORDER BY created_at DESC LIMIT 1`,
+        "SELECT buyer_email FROM purchases WHERE order_id = ? AND status = 'pago' ORDER BY created_at DESC LIMIT 1",
       )
       .get(orderId) as { buyer_email: string | null } | undefined;
     if (!purchase) return notFound();
