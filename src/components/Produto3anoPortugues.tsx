@@ -1,10 +1,19 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import type { Product } from '../../shared/catalog/schema';
 import { SUBJECT_COLORS, SUBJECT_LABELS, YEAR_LABELS } from '../lib/catalog';
 import { formatBRL } from '../lib/money';
 
 export function Produto3anoPortugues() {
   const navigate = useNavigate();
+  const location = useLocation();
+
+// Extrai parâmetros de rastreamento da URL (origem, campanha, plataforma)
+const urlParams = new URLSearchParams(location.search);
+const rastreamento = {
+  origem: urlParams.get('origem') || 'landing_page',
+  campanha: urlParams.get('campanha') || 'sem_campanha',
+  plataforma: urlParams.get('plataforma') || 'kiwify',
+};
 
   // Dados do produto de exemplo para 3º ano - Português / Leitura e Escrita
   // Em um projeto real, estes viriam do backend/BD
@@ -100,10 +109,8 @@ export function Produto3anoPortugues() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a
-              href={product.checkoutUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full bg-chalk px-6 py-3 text-sm font-bold text-board-deek transition-colors hover:bg-giz"
+              href={`/checkout?origem=${rastreamento.origem}&campanha=${rastreamento.campanha}&plataforma=${rastreamento.plataforma}`}
+              className="rounded-full bg-chalk px-6 py-3 text-sm font-bold text-board-deep transition-colors hover:bg-giz"
             >
               Comprar agora
             </a>

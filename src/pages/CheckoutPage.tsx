@@ -1,5 +1,5 @@
 ﻿import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { HealthView, OrderView, Provider } from '../../shared/types';
 import { useCart } from '../context/CartContext';
 import { useConsent } from '../context/ConsentContext';
@@ -34,6 +34,11 @@ export function CheckoutPage() {
   const creating = useRef(false);
   const checkoutTracked = useRef<string | null>(null);
   const funnelReported = useRef(new Set<string>());
+
+  const [searchParams] = useSearchParams();
+  const rastreamentoOrigem = searchParams.get('origem') || 'landing_page';
+  const rastreamentoCampanha = searchParams.get('campanha') || 'sem_campanha';
+  const rastreamentoPlataforma = searchParams.get('plataforma') || 'kiwify';
 
   useEffect(() => {
     if (creating.current || state.items.length === 0) return;
@@ -86,6 +91,12 @@ export function CheckoutPage() {
           nome: purchase.title,
           precoCentavos: purchase.amountCents,
         })),
+        // Parâmetros de rastreamento vindo da página de origem
+        metadata: {
+          origem: rastreamentoOrigem,
+          campanha: rastreamentoCampanha,
+          plataforma: rastreamentoPlataforma,
+        },
       });
 
       if (sent) checkoutTracked.current = order.id;

@@ -20,6 +20,11 @@ export interface TrackingPayload {
   valueCents?: number;
   pagePath?: string;
   pageTitle?: string;
+  metadata?: {
+    origem?: string;
+    campanha?: string;
+    plataforma?: string;
+  };
 }
 
 export interface TrackingPermissions {
