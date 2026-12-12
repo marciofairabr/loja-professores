@@ -4,6 +4,7 @@ import { refreshOrderStatus, findPurchase, getPurchaseItems, type PurchaseRow } 
 import { withTransaction } from '../db';
 import { grantEntitlement, upsertMemberFromPurchase } from '../members';
 import { findRecordByPlatformProductId } from '../products';
+import { cancelTrackingOnRefund, completeTrackingOnPaid } from '../purchaseTracking';
 import type { NormalizedEvent } from './normalized';
 
 export interface ProcessResult {
@@ -139,12 +140,26 @@ export function processEvent(
       const updated = findPurchase(db, purchase.id)!;
       grantAccessForPaidPurchase(db, updated, event, now);
       refreshOrderStatus(db, purchase.order_id, now);
+      if (event.status === 'pago') {
+        completeTrackingOnPaid(db, {
+          orderId: purchase.order_id,
+          buyerEmail: event.buyerEmail ?? null,
+          now,
+        });
+      } else if (event.status === 'reembolsado' || event.status === 'recusado') {
+        cancelTrackingOnRefund(db, { orderId: purchase.order_id, now });
+      }
     });
   } else if (purchase.status === 'pago' && event.status === 'pago') {
     // Idempotent replay: make sure entitlement exists if email is known.
     withTransaction(db, () => {
       const current = findPurchase(db, purchase.id)!;
       grantAccessForPaidPurchase(db, current, event, now);
+      completeTrackingOnPaid(db, {
+        orderId: purchase.order_id,
+        buyerEmail: event.buyerEmail ?? null,
+        now,
+      });
     });
   }
 

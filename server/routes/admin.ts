@@ -46,6 +46,7 @@ import {
   saveTrackingSettings,
   trackingInputSchema,
 } from '../tracking';
+import { trackingForMember } from '../purchaseTracking';
 import {
   getPaymentProvidersSettings,
   publicPaymentProvidersSettings,
@@ -357,6 +358,11 @@ export function registerAdminRoutes(app: Express, { db, config }: AdminDeps): vo
       productName: getRecordById(db, entitlement.product_id)?.nome ?? entitlement.product_id,
     }));
     return res.json({ entitlements });
+  });
+
+  router.get('/members/:id/tracking', (req: Request, res: Response) => {
+    const { tracking, history } = trackingForMember(db, String(req.params.id));
+    return res.json({ tracking, history });
   });
 
   router.post('/entitlements/grant', (req: Request, res: Response) => {

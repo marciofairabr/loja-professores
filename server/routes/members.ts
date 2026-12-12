@@ -30,6 +30,8 @@ import {
   verifyPassword,
 } from '../members';
 import { getPurchaseItems } from '../orders';
+import { listPendingConversions } from '../purchaseTracking';
+import { buildPublicTracking, getTrackingSettings } from '../tracking';
 
 interface MemberDeps {
   db: DatabaseSync;
@@ -165,6 +167,18 @@ export function registerMemberRoutes(app: Express, deps: MemberDeps): void {
     const member = getSessionMember(deps.db, getSessionToken(req));
     if (!member) return res.status(401).json({ error: 'não autenticado' });
     return res.json({ member: memberPayload(member) });
+  });
+
+  app.get('/api/members/pending-conversions', (req, res) => {
+    const member = getSessionMember(deps.db, getSessionToken(req));
+    if (!member) return res.status(401).json({ error: 'não autenticado' });
+    const publicSettings = buildPublicTracking(getTrackingSettings(deps.db));
+    const orders = listPendingConversions(deps.db, member.email, {
+      meta: Boolean(publicSettings.metaPixelId),
+      ga4: Boolean(publicSettings.ga4Id),
+      ads: Boolean(publicSettings.googleAds?.id && publicSettings.googleAds?.rotulo),
+    });
+    return res.json({ orders });
   });
 
   app.post('/api/members/logout', (req, res) => {

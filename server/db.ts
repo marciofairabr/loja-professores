@@ -136,6 +136,46 @@ export function migrate(db: DatabaseSync): void {
       chave TEXT PRIMARY KEY,
       valor TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS purchase_tracking (
+      order_id TEXT PRIMARY KEY,
+      buyer_email TEXT,
+      funnel_session_id TEXT,
+      first_purchase INTEGER NOT NULL DEFAULT 0,
+      consent_analise INTEGER,
+      consent_marketing INTEGER,
+      funnel_events_json TEXT NOT NULL DEFAULT '[]',
+      conv_meta_status TEXT NOT NULL DEFAULT 'pendente',
+      conv_meta_sent_at TEXT,
+      conv_ga4_status TEXT NOT NULL DEFAULT 'pendente',
+      conv_ga4_sent_at TEXT,
+      conv_ads_status TEXT NOT NULL DEFAULT 'pendente',
+      conv_ads_sent_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS purchase_tracking_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_id TEXT,
+      buyer_email TEXT,
+      session_id TEXT,
+      kind TEXT NOT NULL,
+      platform TEXT,
+      providers_json TEXT NOT NULL DEFAULT '[]',
+      funnel_events_json TEXT NOT NULL DEFAULT '[]',
+      consent_analise INTEGER,
+      consent_marketing INTEGER,
+      first_purchase INTEGER,
+      detail_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS purchase_tracking_history_email
+      ON purchase_tracking_history(buyer_email, created_at);
+
+    CREATE INDEX IF NOT EXISTS purchase_tracking_history_session
+      ON purchase_tracking_history(session_id);
   `);
 
   ensureColumn(db, 'products', 'arquivos_conteudo_json', "TEXT NOT NULL DEFAULT '[]'");
@@ -149,6 +189,9 @@ export function migrate(db: DatabaseSync): void {
   ensureColumn(db, 'members', 'motivo_bloqueio', 'TEXT');
   ensureColumn(db, 'members', 'data_bloqueio', 'TEXT');
   ensureColumn(db, 'purchases', 'buyer_email', 'TEXT');
+  ensureColumn(db, 'purchase_tracking', 'funnel_session_id', 'TEXT');
+  ensureColumn(db, 'purchase_tracking_history', 'session_id', 'TEXT');
+  migratePurchaseTrackingHistory(db);
   db.exec("UPDATE entitlements SET status = 'liberado' WHERE status IS NULL OR status = ''");
   db.exec("UPDATE entitlements SET released_at = COALESCE(released_at, granted_at) WHERE status = 'liberado'");
 
@@ -184,6 +227,61 @@ function migratePurchasesProviderCheck(db: DatabaseSync): void {
       CREATE UNIQUE INDEX IF NOT EXISTS purchases_external
         ON purchases(provider, external_id) WHERE external_id IS NOT NULL;
       CREATE INDEX IF NOT EXISTS purchases_order ON purchases(order_id);
+    `);
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  } finally {
+    db.exec('PRAGMA foreign_keys = ON');
+  }
+}
+
+function migratePurchaseTrackingHistory(db: DatabaseSync): void {
+  const row = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='purchase_tracking_history'")
+    .get() as { sql?: string } | undefined;
+  const sql = row?.sql ?? '';
+  if (!sql || !sql.includes('order_id TEXT NOT NULL')) return;
+
+  const columns = db.prepare('PRAGMA table_info(purchase_tracking_history)').all() as {
+    name: string;
+  }[];
+  const sessionExpr = columns.some((item) => item.name === 'session_id') ? 'session_id' : 'NULL';
+
+  db.exec('PRAGMA foreign_keys = OFF');
+  db.exec('BEGIN');
+  try {
+    db.exec(`
+      CREATE TABLE purchase_tracking_history_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_id TEXT,
+        buyer_email TEXT,
+        session_id TEXT,
+        kind TEXT NOT NULL,
+        platform TEXT,
+        providers_json TEXT NOT NULL DEFAULT '[]',
+        funnel_events_json TEXT NOT NULL DEFAULT '[]',
+        consent_analise INTEGER,
+        consent_marketing INTEGER,
+        first_purchase INTEGER,
+        detail_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL
+      );
+      INSERT INTO purchase_tracking_history_new
+        (id, order_id, buyer_email, session_id, kind, platform, providers_json,
+         funnel_events_json, consent_analise, consent_marketing, first_purchase,
+         detail_json, created_at)
+      SELECT id, order_id, buyer_email, ${sessionExpr}, kind, platform, providers_json,
+             funnel_events_json, consent_analise, consent_marketing, first_purchase,
+             detail_json, created_at
+        FROM purchase_tracking_history;
+      DROP TABLE purchase_tracking_history;
+      ALTER TABLE purchase_tracking_history_new RENAME TO purchase_tracking_history;
+      CREATE INDEX IF NOT EXISTS purchase_tracking_history_email
+        ON purchase_tracking_history(buyer_email, created_at);
+      CREATE INDEX IF NOT EXISTS purchase_tracking_history_session
+        ON purchase_tracking_history(session_id);
     `);
     db.exec('COMMIT');
   } catch (error) {
