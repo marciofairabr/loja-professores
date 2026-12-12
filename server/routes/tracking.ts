@@ -9,6 +9,7 @@ import {
   type ConsentSnapshotInput,
 } from '../purchaseTracking';
 import { buildPublicTracking, getTrackingSettings } from '../tracking';
+import { getSiteSettings } from '../siteSettings';
 
 interface TrackingDeps {
   db: DatabaseSync;
@@ -50,6 +51,10 @@ function coerceConsent(consent: ConsentSnapshotInput): ConsentSnapshotInput {
 export function registerTrackingRoutes(app: Express, { db }: TrackingDeps): void {
   app.get('/api/tracking', (_req, res) => {
     res.json(buildPublicTracking(getTrackingSettings(db)));
+  });
+
+  app.get('/api/site-settings', (_req, res) => {
+    res.json(getSiteSettings(db));
   });
 
   app.post('/api/tracking/funnel', (req, res) => {

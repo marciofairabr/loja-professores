@@ -1,5 +1,5 @@
 ﻿import type { ProductDraft, ProductFile, ProductRecord } from '../../shared/catalog/schema';
-import type { ProductPreviewView, PurchasePlatform, TrackingSettings } from '../../shared/types';
+import type { ProductPreviewView, PurchasePlatform, SiteSettings, TrackingSettings } from '../../shared/types';
 
 export interface AdminIssue {
   path: string;
@@ -132,6 +132,13 @@ export function adminGetTracking(): Promise<TrackingSettings> {
 
 export function adminUpdateTracking(input: AdminTrackingInput): Promise<TrackingSettings> {
   return request('/api/admin/tracking', {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+}
+
+export function adminUpdateSiteSettings(input: SiteSettings): Promise<SiteSettings> {
+  return request('/api/admin/site-settings', {
     method: 'PUT',
     body: JSON.stringify(input),
   });

@@ -9,7 +9,13 @@ import { formatBRL } from '../lib/money';
 import { getFunnelEvents, getFunnelSessionId } from '../lib/tracking';
 import { ProductCover } from './ProductCover';
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({
+  product,
+  addGoesToCheckout = true,
+}: {
+  product: Product;
+  addGoesToCheckout?: boolean;
+}) {
   const navigate = useNavigate();
   const { state, add } = useCart();
   const { track } = useTracking();
@@ -103,8 +109,9 @@ export function ProductCard({ product }: { product: Product }) {
                     events: getFunnelEvents(),
                     consent: consentSnapshot(consent),
                   }).catch(() => {});
-                  // Compra direta pelo catálogo: adicionou, foi ao checkout.
-                  navigate('/checkout');
+                  // Compra direta pelo catálogo (modo seguro desligável no admin):
+                  // desligado, fica na tela e o fluxo volta à revisão do carrinho.
+                  if (addGoesToCheckout) navigate('/checkout');
                 }}
                 aria-label={`Adicionar ${product.nome} ao carrinho`}
                 className="rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-paper transition-colors hover:bg-terracotta"

@@ -5,6 +5,7 @@ import type {
   ProductPreviewView,
   PublicTrackingSettings,
   PurchasePlatform,
+  SiteSettings,
 } from '../../shared/types';
 import type { StoredConsent } from './consent';
 
@@ -39,6 +40,13 @@ export function getOrder(id: string): Promise<OrderView> {
 
 export function getCatalog(): Promise<Product[]> {
   return request<Product[]>('/api/products');
+}
+
+export function getSiteSettings(): Promise<SiteSettings> {
+  return request<SiteSettings>('/api/site-settings').then((settings) => ({
+    // Qualquer valor diferente de false explicito mantem o padrao atual (direto ao checkout).
+    catalogAddGoesToCheckout: settings?.catalogAddGoesToCheckout !== false,
+  }));
 }
 
 export function getProductPreview(slug: string): Promise<ProductPreviewView> {

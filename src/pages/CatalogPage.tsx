@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { SchoolYear, Subject } from '../../shared/types';
 import { FilterBar, SubjectPills } from '../components/FilterBar';
 import { ProductCard } from '../components/ProductCard';
 import { useCatalog } from '../context/CatalogContext';
+import { getSiteSettings } from '../lib/api';
 import { filterProducts, sortProducts, type SortOption } from '../lib/catalog';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
@@ -10,6 +12,21 @@ export function CatalogPage() {
   useDocumentTitle();
   const [params] = useSearchParams();
   const { products, status, error, reload } = useCatalog();
+  const [addGoesToCheckout, setAddGoesToCheckout] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    getSiteSettings()
+      .then((settings) => {
+        if (active) setAddGoesToCheckout(settings.catalogAddGoesToCheckout);
+      })
+      .catch(() => {
+        // Sem a configuração, vale o comportamento atual (direto ao checkout).
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const materia = (params.get('materia') as Subject | null) ?? undefined;
   const ano = (params.get('ano') as SchoolYear | null) ?? undefined;
   const q = params.get('q') ?? undefined;
@@ -119,7 +136,11 @@ export function CatalogPage() {
             ) : (
               <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {results.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    addGoesToCheckout={addGoesToCheckout}
+                  />
                 ))}
               </div>
             )}

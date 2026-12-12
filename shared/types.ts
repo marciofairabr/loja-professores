@@ -64,6 +64,10 @@ export interface TrackingSettings {
   atualizadoEm: string | null;
 }
 
+export interface SiteSettings {
+  catalogAddGoesToCheckout: boolean;
+}
+
 export interface PublicTrackingSettings {
   metaPixelId: string | null;
   googleAds: { id: string; rotulo: string } | null;

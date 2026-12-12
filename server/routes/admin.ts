@@ -49,6 +49,11 @@ import {
 } from '../tracking';
 import { trackingForMember } from '../purchaseTracking';
 import {
+  getSiteSettings,
+  saveSiteSettings,
+  siteSettingsInputSchema,
+} from '../siteSettings';
+import {
   getPaymentProvidersSettings,
   publicPaymentProvidersSettings,
   savePaymentProvidersSettings,
@@ -186,6 +191,18 @@ export function registerAdminRoutes(app: Express, { db, config }: AdminDeps): vo
       return res.status(400).json({ error: 'dados inválidos', issues: parsed.error.issues });
     }
     return res.json(saveTrackingSettings(db, parsed.data));
+  });
+
+  router.get('/site-settings', (_req: Request, res: Response) => {
+    res.json(getSiteSettings(db));
+  });
+
+  router.put('/site-settings', (req: Request, res: Response) => {
+    const parsed = siteSettingsInputSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'dados inválidos', issues: parsed.error.issues });
+    }
+    return res.json(saveSiteSettings(db, parsed.data));
   });
 
   router.get('/products/:id', (req: Request, res: Response) => {

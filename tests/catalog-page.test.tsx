@@ -68,4 +68,23 @@ describe('catálogo', () => {
     expect(await screen.findByText(/Falta pouco para a sua aula/i)).toBeInTheDocument();
     expect(screen.getByText(/Ebook: Planejamento Semanal para Professores/i)).toBeInTheDocument();
   });
+
+  it('com o modo direto desligado, adicionar fica no catálogo (fluxo anterior)', async () => {
+    localStorage.clear();
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('/api/site-settings')) {
+        return jsonResponse({ catalogAddGoesToCheckout: false });
+      }
+      return jsonResponse({ ok: true, mode: 'demo' });
+    });
+
+    renderAt('/');
+    await screen.findAllByTestId('product-card');
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Adicionar Ebook: Planejamento Semanal/i }),
+    );
+
+    expect(await screen.findByRole('link', { name: /No carrinho/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Falta pouco para a sua aula/i)).toBeNull();
+  });
 });

@@ -3,9 +3,11 @@ import type { TrackingSettings } from '../../../shared/types';
 import {
   AdminApiError,
   adminGetTracking,
+  adminUpdateSiteSettings,
   adminUpdateTracking,
   type AdminTrackingInput,
 } from '../../lib/adminApi';
+import { getSiteSettings } from '../../lib/api';
 
 const inputClass =
   'mt-1 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ink shadow-sm outline-none transition-colors focus:border-terracotta focus:ring-2 focus:ring-terracotta/30 disabled:cursor-not-allowed disabled:bg-paper/70';
@@ -223,7 +225,103 @@ export function AdminTrackingPage() {
           <p className="text-sm text-muted">As alterações valem para as próximas visitas.</p>
         </div>
       </form>
+
+      <CatalogBehaviorSection />
     </div>
+  );
+}
+
+function CatalogBehaviorSection() {
+  const [enabled, setEnabled] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getSiteSettings()
+      .then((settings) => {
+        if (active) {
+          setEnabled(settings.catalogAddGoesToCheckout);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleSave() {
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    try {
+      const savedSettings = await adminUpdateSiteSettings({
+        catalogAddGoesToCheckout: enabled,
+      });
+      setEnabled(savedSettings.catalogAddGoesToCheckout);
+      setSaved(true);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Não foi possível salvar.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="mt-6 rounded-2xl border border-line bg-white/70 p-5">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="font-display text-lg font-semibold text-ink">Catálogo e checkout</h2>
+          <p className="mt-1 text-sm leading-relaxed text-muted">
+            Define o que acontece ao adicionar um material no catálogo.
+          </p>
+        </div>
+        <label className="flex shrink-0 items-center gap-2 text-sm font-semibold text-ink">
+          <input
+            id="site-catalog-direct"
+            type="checkbox"
+            checked={enabled}
+            disabled={loading || busy}
+            onChange={(event) => {
+              setEnabled(event.target.checked);
+              setSaved(false);
+            }}
+            className="h-5 w-5 rounded border-line text-terracotta focus:ring-terracotta"
+          />
+          Direto ao checkout
+        </label>
+      </div>
+      <p className="mt-4 text-xs leading-relaxed text-muted">
+        Ligado: adicionar no catálogo já vai ao pagamento. Desligado, volta o fluxo anterior: o
+        material é adicionado, aparece “No carrinho” no card e o botão Carrinho leva à revisão com
+        o total e as ofertas antes de pagar.
+      </p>
+      {error ? (
+        <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          {error}
+        </p>
+      ) : null}
+      {saved ? (
+        <p role="status" className="mt-4 rounded-xl border border-forest/20 bg-forest/10 p-3 text-sm text-forest">
+          Comportamento salvo.
+        </p>
+      ) : null}
+      <div className="mt-4">
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={busy || loading}
+          className="min-h-[44px] rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-terracotta disabled:opacity-60"
+        >
+          {busy ? 'Salvando…' : 'Salvar comportamento'}
+        </button>
+      </div>
+    </section>
   );
 }
 
