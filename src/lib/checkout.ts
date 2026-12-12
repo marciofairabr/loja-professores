@@ -51,3 +51,46 @@ export function appendRefs(url: string, param: string | undefined, value: string
   return target.toString();
 }
 
+export interface CartOffer {
+  source: Product;
+  upsell: Product;
+  downsell: Product | null;
+}
+
+export function resolveCartOffers(
+  items: Product[],
+  byId: ReadonlyMap<string, Product>,
+): CartOffer[] {
+  const cartIds = new Set(items.map((item) => item.id));
+  const seen = new Set<string>();
+  const offers: CartOffer[] = [];
+
+  for (const item of items) {
+    const upId = item.upsellProductId;
+    if (!upId) continue;
+    const upsell = byId.get(upId);
+    if (!upsell || upsell.id === item.id || cartIds.has(upsell.id) || seen.has(upsell.id)) {
+      continue;
+    }
+    seen.add(upsell.id);
+
+    let downsell: Product | null = null;
+    const downId = item.downsellProductId;
+    if (downId) {
+      const candidate = byId.get(downId);
+      if (
+        candidate &&
+        candidate.id !== item.id &&
+        candidate.id !== upsell.id &&
+        !cartIds.has(candidate.id)
+      ) {
+        downsell = candidate;
+      }
+    }
+
+    offers.push({ source: item, upsell, downsell });
+  }
+
+  return offers;
+}
+
