@@ -10,6 +10,7 @@ import {
 import type { PublicTrackingSettings, PurchasePlatform } from '../../shared/types';
 import { getPublicTracking } from '../lib/api';
 import {
+  loadClarity,
   loadGa4,
   loadGoogleAds,
   loadMetaPixel,
@@ -39,6 +40,7 @@ function normalize(value: PublicTrackingSettings): PublicTrackingSettings {
         ? { id: value.googleAds.id, rotulo: value.googleAds.rotulo }
         : null,
     ga4Id: typeof value.ga4Id === 'string' ? value.ga4Id : null,
+    clarityProjectId: typeof value.clarityProjectId === 'string' ? value.clarityProjectId : null,
   };
 }
 
@@ -49,6 +51,7 @@ export function TrackingProvider({ children }: { children: ReactNode }) {
 
   const marketing = consent?.marketing ?? false;
   const analise = consent?.analise ?? false;
+  const clarity = consent?.clarity ?? false;
 
   useEffect(() => {
     let active = true;
@@ -70,24 +73,32 @@ export function TrackingProvider({ children }: { children: ReactNode }) {
     if (marketing && settings.metaPixelId) loadMetaPixel(settings.metaPixelId);
     if (marketing && settings.googleAds) loadGoogleAds(settings.googleAds.id);
     if (analise && settings.ga4Id) loadGa4(settings.ga4Id);
+    if (clarity) {
+      getPublicTracking().then((settings) => {
+        if (settings && settings.clarityProjectId) {
+          loadClarity(settings.clarityProjectId);
+        }
+      });
+    }
 
     setReadyTick((value) => value + 1);
-  }, [settings, marketing, analise]);
+  }, [settings, marketing, analise, clarity]);
 
   const track = useCallback(
     (event: TrackingEventName, payload: TrackingPayload = {}) => {
       if (!settings || !consent) return false;
-      return sendTrackingEvent(event, payload, settings, { marketing, analise });
+      const sent = sendTrackingEvent(event, payload, settings, { marketing, analise, clarity });
+      return sent;
     },
-    [settings, consent, marketing, analise],
+    [settings, consent, marketing, analise, clarity],
   );
 
   const trackPurchase = useCallback(
     (payload: TrackingPayload = {}, only?: PurchasePlatform[]): PurchaseSentPlatforms => {
       if (!settings || !consent) return { meta: false, ga4: false, ads: false };
-      return sendPurchaseConversion(payload, settings, { marketing, analise }, only);
+      return sendPurchaseConversion(payload, settings, { marketing, analise, clarity }, only);
     },
-    [settings, consent, marketing, analise],
+    [settings, consent, marketing, analise, clarity],
   );
 
   const value = useMemo<TrackingContextValue>(

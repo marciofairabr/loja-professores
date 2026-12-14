@@ -14,7 +14,7 @@ function optionalPattern(pattern: RegExp, message: string, max: number) {
     .string()
     .trim()
     .max(max, message)
-    .refine((value) => value === '' || pattern.test(value), { message });
+    .refine((value) => (value === '' || pattern.test?.(value)) ?? false, { message });
 }
 
 const trackingShape = z.object({
@@ -41,6 +41,13 @@ const trackingShape = z.object({
     24,
   ),
   ga4Ativo: z.boolean(),
+  clarityProjectId: z
+    .string()
+    .trim()
+    .max(32, 'Use no máximo 32 caracteres para o ID do projeto do Clarity.')
+    .refine((value) => value === '' || /^[a-zA-Z0-9]+$/.test(value), {
+      message: 'O ID do projeto do Clarity deve conter apenas letras e números.',
+    }),
 });
 
 function requireIdsWhenEnabled(
@@ -84,6 +91,7 @@ export const DEFAULT_TRACKING_SETTINGS: TrackingSettings = {
   googleAdsAtivo: false,
   ga4Id: '',
   ga4Ativo: false,
+  clarityProjectId: '',
   atualizadoEm: null,
 };
 
@@ -124,5 +132,6 @@ export function buildPublicTracking(settings: TrackingSettings): PublicTrackingS
         ? { id: settings.googleAdsId, rotulo: settings.googleAdsRotulo }
         : null,
     ga4Id: settings.ga4Ativo && settings.ga4Id ? settings.ga4Id : null,
+    clarityProjectId: settings.clarityProjectId ? settings.clarityProjectId : null,
   };
 }

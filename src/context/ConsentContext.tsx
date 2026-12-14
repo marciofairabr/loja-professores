@@ -13,6 +13,7 @@ import {
   type ConsentChoices,
   type StoredConsent,
 } from '../lib/consent';
+import { getPublicTracking } from '../lib/api';
 
 interface ConsentContextValue {
   consent: StoredConsent | null;
@@ -44,11 +45,11 @@ export function ConsentProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const acceptAll = useCallback(() => {
-    save({ analise: true, marketing: true });
+    save({ analise: true, marketing: true, clarity: true });
   }, [save]);
 
   const rejectOptional = useCallback(() => {
-    save({ analise: false, marketing: false });
+    save({ analise: false, marketing: false, clarity: false });
   }, [save]);
 
   const revoke = useCallback(() => {

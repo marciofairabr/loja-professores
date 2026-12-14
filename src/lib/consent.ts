@@ -4,6 +4,7 @@ export const CONSENT_VERSION = 1;
 export interface ConsentChoices {
   analise: boolean;
   marketing: boolean;
+  clarity: boolean;
 }
 
 export interface StoredConsent extends ConsentChoices {
@@ -28,13 +29,14 @@ export function readConsent(storage: Storage | undefined = defaultStorage()): St
 
     const parsed = JSON.parse(raw) as Partial<StoredConsent>;
     if (parsed.versao !== CONSENT_VERSION) return null;
-    if (typeof parsed.analise !== 'boolean' || typeof parsed.marketing !== 'boolean') return null;
+    if (typeof parsed.analise !== 'boolean' || typeof parsed.marketing !== 'boolean' || typeof parsed.clarity !== 'boolean') return null;
 
     return {
       versao: CONSENT_VERSION,
       data: typeof parsed.data === 'string' ? parsed.data : new Date(0).toISOString(),
       analise: parsed.analise,
       marketing: parsed.marketing,
+      clarity: parsed.clarity,
     };
   } catch {
     return null;
@@ -52,6 +54,7 @@ export function writeConsent(
     data: new Date().toISOString(),
     analise: choices.analise,
     marketing: choices.marketing,
+    clarity: choices.clarity,
   };
 
   try {

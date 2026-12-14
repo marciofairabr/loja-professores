@@ -71,6 +71,7 @@ export interface TrackingSettings {
   googleAdsAtivo: boolean;
   ga4Id: string;
   ga4Ativo: boolean;
+  clarityProjectId: string;
   atualizadoEm: string | null;
 }
 
@@ -82,4 +83,5 @@ export interface PublicTrackingSettings {
   metaPixelId: string | null;
   googleAds: { id: string; rotulo: string } | null;
   ga4Id: string | null;
+  clarityProjectId: string | null;
 }

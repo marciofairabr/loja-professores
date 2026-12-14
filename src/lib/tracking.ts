@@ -30,6 +30,7 @@ export interface TrackingPayload {
 export interface TrackingPermissions {
   marketing: boolean;
   analise: boolean;
+  clarity: boolean;
 }
 
 interface FbqFunction {
@@ -45,6 +46,11 @@ declare global {
     _fbq?: FbqFunction;
     gtag?: (...args: unknown[]) => void;
     dataLayer?: unknown[];
+    clarity?: {
+      queue: unknown[][];
+      event: (type: string, data: unknown) => void;
+      init: (id: string) => void;
+    };
   }
 }
 
@@ -120,6 +126,45 @@ const GA4_EVENT_NAMES: Record<TrackingEventName, string> = {
   AddToCart: 'add_to_cart',
   InitiateCheckout: 'begin_checkout',
   Purchase: 'purchase',
+};
+
+// Microsoft Clarity
+const CLARITY_KEY_NAME = 'clarity';
+
+export function getClarityKey(): string {
+  return CLARITY_KEY_NAME;
+}
+
+// Carregar script do Clarity
+export function loadClarity(clarityProjectId: string): void {
+  const key = `clarity:${clarityProjectId}`;
+  if (loadedTags.has(key)) return;
+
+  // Inicializar Clarity window object se não existir
+  const clarityInstance: ClarityWindow = window.clarity as ClarityWindow || ((...args: unknown[]) => {
+    clarityInstance.queue?.push(args);
+  });
+  clarityInstance.queue = clarityInstance.queue || [];
+  window.clarity = clarityInstance;
+
+  appendScript(key, `https://www.clarity.ms/tag/tag.js?id=${clarityProjectId}`);
+  window.clarity?.init(clarityProjectId);
+  loadedTags.add(key);
+}
+
+interface ClarityWindow {
+  queue: unknown[][];
+  event: (type: string, data: unknown) => void;
+  init: (id: string) => void;
+}
+
+// Definições de eventos Clarity
+const CLARITY_EVENT_NAMES: Record<TrackingEventName, string> = {
+  PageView: 'clarity_page_view',
+  ViewContent: 'clarity_view_content',
+  AddToCart: 'clarity_add_to_cart',
+  InitiateCheckout: 'clarity_initiate_checkout',
+  Purchase: 'clarity_purchase',
 };
 
 function metaParams(payload: TrackingPayload): Record<string, unknown> {
@@ -269,6 +314,12 @@ export function sendPurchaseConversion(
   return result;
 }
 
+export interface TrackingPermissions {
+  marketing: boolean;
+  analise: boolean;
+  clarity: boolean;
+}
+
 export function sendTrackingEvent(
   event: TrackingEventName,
   payload: TrackingPayload,
@@ -298,6 +349,18 @@ export function sendTrackingEvent(
 
   if (permissions.analise && settings.ga4Id) {
     window.gtag?.('event', GA4_EVENT_NAMES[event], ga4Params(payload));
+    sent = true;
+  }
+
+  if (permissions.clarity && settings.clarityProjectId && window.clarity) {
+    const clarityEvent = CLARITY_EVENT_NAMES[event];
+    if (clarityEvent) {
+      window.clarity.event(clarityEvent, {
+        page_path: payload.pagePath,
+        page_title: payload.pageTitle,
+        ...(payload.metadata && { ...payload.metadata }),
+      });
+    }
     sent = true;
   }
 

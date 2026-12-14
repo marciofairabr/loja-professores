@@ -59,6 +59,7 @@ function PreferencesDialog() {
   const { consent, save, closePreferences, revoke } = useConsent();
   const [analise, setAnalise] = useState(consent?.analise ?? false);
   const [marketing, setMarketing] = useState(consent?.marketing ?? false);
+  const [clarity, setClarity] = useState(consent?.clarity ?? false);
   const analyticsRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -131,7 +132,7 @@ function PreferencesDialog() {
           </button>
           <button
             type="button"
-            onClick={() => save({ analise, marketing })}
+            onClick={() => save({ analise, marketing, clarity })}
             className="min-h-[44px] rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-paper hover:bg-terracotta"
           >
             Salvar preferências

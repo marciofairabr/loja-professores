@@ -58,6 +58,7 @@ function seedSettingsMetaGa4Only(): void {
     googleAdsAtivo: true,
     ga4Id: 'G-ABCD1234',
     ga4Ativo: true,
+    clarityProjectId: '',
   });
 }
 

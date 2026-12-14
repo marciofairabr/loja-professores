@@ -20,6 +20,7 @@ const EMPTY: AdminTrackingInput = {
   googleAdsAtivo: false,
   ga4Id: '',
   ga4Ativo: false,
+  clarityProjectId: '',
 };
 
 function toInput(settings: TrackingSettings): AdminTrackingInput {
@@ -31,6 +32,7 @@ function toInput(settings: TrackingSettings): AdminTrackingInput {
     googleAdsAtivo: settings.googleAdsAtivo,
     ga4Id: settings.ga4Id,
     ga4Ativo: settings.ga4Ativo,
+    clarityProjectId: settings.clarityProjectId,
   };
 }
 
@@ -210,6 +212,24 @@ export function AdminTrackingPage() {
               onChange={(event) => setField('ga4Id', event.target.value)}
               className={inputClass}
               placeholder="G-XXXXXXXXXX"
+            />
+          </Field>
+        </ProviderCard>
+
+        <ProviderCard
+          title="Microsoft Clarity"
+          description="Mapas de calor, sessões gravadas e insights de engajamento."
+          enabled={values.clarityProjectId !== ''}
+          onEnabledChange={(value) => setField('clarityProjectId', value ? String(value) : '')}
+        >
+          <Field label="Project ID" htmlFor="tracking-clarity-id" hint="ID do projeto no Clarity (ex: abc123def456).">
+            <input
+              id="tracking-clarity-id"
+              type="text"
+              value={values.clarityProjectId || ''}
+              onChange={(event) => setField('clarityProjectId', event.target.value)}
+              className={inputClass}
+              placeholder="abc123def456"
             />
           </Field>
         </ProviderCard>
